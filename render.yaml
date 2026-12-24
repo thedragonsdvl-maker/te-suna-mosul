@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: te-suna-mosul
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: node --check server.js
+    startCommand: node server.js
+    healthCheckPath: /
+    autoDeployTrigger: "off"
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: FISH_API_KEY
+        sync: false
+      - key: FISH_VOICE_ID
+        value: fbcbfbb20c5b4b298de86ec7f22c52c8
