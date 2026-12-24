@@ -14,7 +14,18 @@ Ai nevoie de Node.js 22 sau mai nou și de Chrome.
 
 Fără cheie, site-ul folosește vocea browserului.
 
-## Publicare cu vocea Fish
+## Publicare pe Cloudflare, cu vocea Fish
+
+```
+npm install
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put FISH_API_KEY
+```
+
+Ultima comandă cere cheia în terminal; ea rămâne ascunsă la Cloudflare. Limitele sunt 12 replici noi pe minut pentru un vizitator și 300 pe zi în total (`wrangler.jsonc`).
+
+## Alternativă: Render
 
 [Publică pe Render](https://render.com/deploy?repo=https://github.com/thedragonsdvl-maker/te-suna-mosul/tree/feat/github-pages)
 

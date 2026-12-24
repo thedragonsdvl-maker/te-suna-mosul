@@ -1,0 +1,13 @@
+{
+  "name": "te-suna-mosul",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  // Cheia se adauga separat: npx wrangler secret put FISH_API_KEY
+  "vars": { "FISH_VOICE_ID": "fbcbfbb20c5b4b298de86ec7f22c52c8", "LIMIT_DAY": "300" },
+  // Un apel are 5-7 replici; limita este pe minut, pentru fiecare IP.
+  "ratelimits": [{ "name": "PER_VISITOR", "namespace_id": "1001", "simple": { "limit": 12, "period": 60 } }],
+  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "Quota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }]
+}
