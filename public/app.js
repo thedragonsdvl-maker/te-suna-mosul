@@ -37,7 +37,10 @@ function ring() {
 $('later').onclick = () => { hang(); $('soon').textContent = 'Moșul sună din nou peste un minut. Lasă pagina deschisă.'; laterTimer = setTimeout(ring, 60000); };
 $('no').onclick = hang;
 $('again').onclick = hang;
-function answer(textOnly) { clearInterval(ringTimer); $('warn').textContent = ''; show('call'); call = { on: true, textOnly, wishes: [], stop: [] }; run(call); }
+async function answer(textOnly) { clearInterval(ringTimer); $('warn').textContent = ''; show('call'); const c = call = { on: true, textOnly, wishes: [], stop: [] };
+  if (!textOnly) { $('state').textContent = 'Permite microfonul'; $('line').textContent = ''; const problem = await askMic(); if (problem && c.on) $('warn').textContent = problem; }
+  if (c.on) run(c);
+}
 $('yes').onclick = () => answer(false);
 $('write').onclick = () => answer(true); // Mosul vorbeste, copilul scrie; fara microfon
 $('end').onclick = () => finish(call);
@@ -113,17 +116,57 @@ function listen(c) {
   $('state').textContent = 'Moșul te ascultă'; $('say').hidden = false; $('typed').value = ''; Motion.mood('listen');
   $('typed').placeholder = c.textOnly ? 'Scrie aici' : 'Vorbește sau scrie aici';
   return new Promise(res => {
-    let rec, over = false;
-    const done = t => { if (over) return; over = true; clearTimeout(timer); $('say').onsubmit = null; try { rec?.abort(); } catch {} res(t.trim()); };
-    const timer = setTimeout(() => done($('typed').value), 20000); c.stop.push(() => done(''));
-    $('say').onsubmit = e => { e.preventDefault(); if ($('typed').value.trim()) done($('typed').value); };
-    if (c.textOnly) { $('typed').focus(); return; }
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { $('warn').textContent = 'Browserul nu recunoaște vocea. Scrie răspunsul sau folosește Chrome.'; return; }
-    rec = new SR(); rec.lang = 'ro-RO'; rec.onresult = e => done(e.results[0][0].transcript);
-    rec.onerror = e => { if (!over && e.error !== 'no-speech' && e.error !== 'aborted') $('warn').textContent = 'Microfonul nu merge. Scrie răspunsul.'; };
-    try { rec.start(); } catch {}
+    let rec, heard = '', over = false, timer;
+    const box = $('typed');
+    const done = t => {
+      if (over) return;
+      over = true; clearTimeout(timer); $('say').onsubmit = box.oninput = null;
+      try { rec?.abort(); } catch {}
+      res(t.trim());
+    };
+    const patience = ms => { clearTimeout(timer); timer = setTimeout(() => done(box.value), ms); };
+    patience(25000); c.stop.push(() => done(''));
+    $('say').onsubmit = e => { e.preventDefault(); if (box.value.trim()) done(box.value); };
+    if (c.textOnly) { box.focus(); return; }
+    if (!SR) { $('warn').textContent = MIC.none; return; }
+    let deaf = false;
+    // Cine incepe sa scrie nu mai este intrerupt de microfon.
+    box.oninput = () => { deaf = true; patience(60000); try { rec?.abort(); } catch {} };
+    const start = () => {
+      if (over || deaf) return;
+      rec = new SR(); rec.lang = 'ro-RO'; rec.interimResults = true;
+      rec.onresult = e => {
+        if (over || deaf) return;
+        heard = [...e.results].map(r => r[0].transcript).join(' ').trim();
+        box.value = heard; patience(15000);
+        if (heard && e.results[e.results.length - 1].isFinal) done(heard);
+      };
+      rec.onerror = e => {
+        if (over || deaf || e.error === 'no-speech' || e.error === 'aborted') return;
+        deaf = true; $('warn').textContent = MIC[e.error] ?? `Microfonul nu merge (${e.error}). Scrie răspunsul.`;
+      };
+      // Chrome opreste singur ascultarea dupa cateva secunde de liniste.
+      rec.onend = () => { if (over || deaf) return; heard ? done(heard) : setTimeout(start, 250); };
+      try { rec.start(); } catch { setTimeout(start, 500); }
+    };
+    start();
   });
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const blocked = 'Microfonul e blocat. Apasă pe iconița de lângă adresa site-ului și permite microfonul, sau scrie răspunsul.';
+const MIC = {
+  none: 'Browserul acesta nu recunoaște vocea. Deschide site-ul în Chrome sau scrie răspunsul.',
+  'not-allowed': blocked,
+  'service-not-allowed': 'Browserul acesta nu permite recunoașterea vocii. Deschide site-ul direct în Chrome sau scrie răspunsul.',
+  'audio-capture': 'Nu găsesc niciun microfon. Conectează unul sau scrie răspunsul.',
+  network: 'Recunoașterea vocii are nevoie de internet și de Chrome. Scrie răspunsul.',
+  'language-not-supported': 'Browserul nu recunoaște limba română. Scrie răspunsul.',
+};
+// Cere microfonul la apasarea butonului, inainte sa vorbeasca Mosul.
+async function askMic() {
+  if (!SR || !navigator.mediaDevices) return;
+  try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); }
+  catch (e) { return e.name === 'NotFoundError' ? MIC['audio-capture'] : e.name === 'NotAllowedError' ? blocked : 'Microfonul e folosit de altă aplicație. Închide-o sau scrie răspunsul.'; }
 }
 const no = t => /^(nu|nimic|atât|gata)(?![a-zăâîșț])/i.test(t);
 const sad = t => /(^|\s)(rău|trist|tristă|supărat|supărată|bolnav|bolnavă)(?=\s|[.,!?]|$)/i.test(t);
