@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Te sună Moșul</title>
+<meta name="description" content="Un apel în browser de la Moș Crăciun, pregătit de părinte.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#sus">Te sună Moșul</a>
+  <nav aria-label="Principal"><a href="#cum">Cum merge</a><a href="#intrebari">Întrebări</a><a class="btn light" href="#scrisoare">Pregătește apelul</a></nav>
+</header>
+
+<main>
+<section class="hero" id="sus">
+  <svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#5a0d20"/><stop offset=".55" stop-color="#b3252f"/><stop offset="1" stop-color="#f0906f"/></linearGradient>
+      <linearGradient id="far" x2="0" y2="1"><stop stop-color="#d9606a"/><stop offset="1" stop-color="#b9404f"/></linearGradient>
+      <linearGradient id="mid" x2="0" y2="1"><stop stop-color="#fbd3c6"/><stop offset="1" stop-color="#ee9f94"/></linearGradient>
+      <linearGradient id="near" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff6f1"/></linearGradient>
+      <g id="pine"><path d="M0-150 26-98H12L42-50H22L56 0H-56L-22-50H-42L-12-98H-26Z" fill="#12463b"/><path d="M0-150 26-98H12L42-50H22L56 0H8Z" fill="#0b332b"/><path d="M0-150 14-122Q2-114-13-124Z" fill="#fff"/><path d="M-12-98-26-98-18-114Q-6-98 4-102L12-98Q2-86-12-98Z" fill="#fff" opacity=".85"/><rect x="-7" width="14" height="16" fill="#4a1a1c"/></g>
+      <g id="house"><path d="M-46 0V-46H46V0Z" fill="#8f2436"/><path d="M10 0V-46H46V0Z" fill="#701a2b"/><path d="M-58-42 0-88 58-42Z" fill="#fff"/><path d="M0-88 58-42H14Z" fill="#f6cfc6"/><path d="M22-96h14v26l-14-11Z" fill="#701a2b"/><path class="win" d="M-30-32h18v18h-18ZM20-32h16v18H20Z" fill="#ffe3a1"/><path d="M-6 0v-26H8V0Z" fill="#4c101f"/></g>
+      <g id="deer" fill="#3b0a18" stroke="#3b0a18" stroke-linecap="round" stroke-linejoin="round"><path d="M-30-6Q-26-20-4-18L14-20 26-40Q30-48 40-44L52-36Q52-30 42-31L36-30 26-6Q22 6 4 4L-18 6Q-32 8-30-6Z" stroke="none"/><g fill="none" stroke-width="4"><path d="M18 0 34 10 28 24M8 2 20 18 10 28M-22 2-38 14-50 10M-16 4-26 20-40 22M-29-10l-7-6"/><path stroke-width="3" d="M31-44Q26-58 34-68M29-55l-9-5M35-45Q40-56 50-62M40-54l0-10"/></g></g>
+    </defs>
+    <rect width="1440" height="900" fill="url(#sky)"/>
+    <g id="stars" fill="#ffe9dd"></g>
+    <g class="moonwrap"><g id="moon"><circle cx="1010" cy="330" r="185" fill="#fff" opacity=".1"/><circle cx="1010" cy="330" r="148" fill="#fff1e6"/><path d="M1010 182a148 148 0 0 1 0 296 200 200 0 0 0 0-296Z" fill="#f9cdb9" opacity=".7"/><g fill="#f9cdb9" opacity=".7"><circle cx="950" cy="290" r="20"/><circle cx="985" cy="390" r="28"/><circle cx="1015" cy="262" r="11"/></g></g></g>
+    <path id="route" d="M-260 610C160 640 560 470 860 370S1360 210 1760 40" fill="none"/>
+    <g class="moonwrap"><g id="sleigh"><g transform="scale(1.05)">
+      <path d="M-46-4Q40-26 172-20" stroke="#3b0a18" stroke-width="2" fill="none"/>
+      <use href="#deer" x="92"/><use href="#deer" x="186" y="-6"/>
+      <path d="M-128-34Q-120 4-90 6H-46Q-34 4-32-18L-24-30Q-44-34-54-16-66-6-84-14-96-24-98-46-112-54-128-34Z" fill="#3b0a18"/><path d="M-122 20H-34Q-14 20-16 4M-100 6v14M-56 6v14" stroke="#3b0a18" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M-86-16Q-88-46-70-50-52-46-52-16Z" fill="#3b0a18"/><circle cx="-69" cy="-57" r="11" fill="#3b0a18"/><path d="M-81-60Q-76-82-56-70L-60-59Z" fill="#3b0a18"/><circle cx="-94" cy="-44" r="20" fill="#3b0a18"/><path d="M-60-34-40-26" stroke="#3b0a18" stroke-width="7" stroke-linecap="round"/>
+    </g></g></g>
+    <g data-depth="26"><path d="M0 640Q180 500 360 600T760 570 1110 590 1440 520V960H0Z" fill="url(#far)"/></g>
+    <g data-depth="14"><path d="M0 720Q240 620 480 700T960 680 1440 660V960H0Z" fill="url(#mid)"/>
+      <use href="#house" x="610" y="708"/><use href="#house" transform="translate(735 706) scale(.8)"/><use href="#house" transform="translate(860 700) scale(1.05)"/><use href="#house" transform="translate(1090 690) scale(.9)"/><use href="#house" transform="translate(1235 684) scale(1.15)"/>
+      <use href="#pine" transform="translate(520 712) scale(.6)"/><use href="#pine" transform="translate(980 696) scale(.75)"/><use href="#pine" transform="translate(1160 690) scale(.55)"/><use href="#pine" transform="translate(300 684) scale(.6)"/><use href="#pine" transform="translate(120 700) scale(.7)"/></g>
+    <g data-depth="0"><path d="M0 800Q300 730 620 790T1140 780 1440 750V960H0Z" fill="url(#near)"/>
+      <use href="#pine" transform="translate(70 830) scale(1.5)"/><use href="#pine" transform="translate(210 815) scale(1.05)"/><use href="#pine" transform="translate(1370 810) scale(1.7)"/><use href="#pine" transform="translate(1220 800) scale(1.1)"/></g>
+  </svg>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="intro">
+    <h1>Sună telefonul. E Moș Crăciun.</h1>
+    <p>Moșul îi spune pe nume copilului, îl laudă pentru ce a reușit și îi ascultă dorințele. Totul chiar în browser.</p>
+    <a class="btn light big" href="#scrisoare">Pregătește apelul</a>
+  </div>
+  <button id="motion" type="button" aria-pressed="false">Oprește ninsoarea</button>
+</section>
+
+<section class="how" id="cum">
+  <h2>Trei pași până la „Ho, ho, ho!”</h2>
+  <svg class="lights" viewBox="0 0 1200 130" aria-hidden="true"><path id="wire" pathLength="1" d="M0 20Q200 130 400 40T800 40 1200 20" /><g id="bulbs"></g></svg>
+  <ol>
+    <li><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M10 22h100v66H10Z" fill="#fff"/><path d="m10 88 38-36h24l38 36Z" fill="#f6cfc6"/><path d="m10 22 50 42 50-42Z" fill="#ffe9e0" stroke="#e8b3a8" stroke-width="2"/><circle cx="60" cy="60" r="13" fill="#b3252f"/><path d="m60 52 2.500 5.500 6 .500-4.500 4 1.500 6-5.500-3-5.500 3 1.500-6-4.500-4 6-.500Z" fill="#fff"/></svg><h3>Scrii scrisoarea</h3><p>Prenumele, vârsta, o reușită de anul acesta și joaca preferată.</p></li>
+    <li><svg viewBox="0 0 120 100" aria-hidden="true"><g class="buzz"><rect x="36" y="4" width="48" height="92" rx="10" fill="#3b0a18"/><rect x="40" y="10" width="40" height="80" rx="6" fill="#12463b"/><circle cx="60" cy="38" r="13" fill="#ffd9c4"/><path d="M46 36q14-28 28 0Z" fill="#b3252f"/><path d="M47 40q13 30 26 0-13 8-26 0Z" fill="#fff"/><circle cx="50" cy="76" r="6" fill="#e5484d"/><circle cx="70" cy="76" r="6" fill="#4cb782"/></g><path d="M24 34q-8 16 0 32M96 34q8 16 0 32" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><h3>Copilul răspunde</h3><p>Apasă butonul verde și vorbește cu Moșul prin microfon.</p></li>
+    <li><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M26 6h68v88l-11-7-11 7-12-7-12 7-11-7-11 7Z" fill="#fff"/><g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="m36 26 5 5 8-10M36 46l5 5 8-10M36 66l5 5 8-10" stroke="#12463b"/><path d="M58 28h26M58 48h20M58 68h26" stroke="#e8b3a8"/></g></svg><h3>Vezi dorințele</h3><p>La final ai lista cu ce a cerut copilul, gata de copiat.</p></li>
+  </ol>
+</section>
+
+<section class="write" id="scrisoare">
+  <div class="pitch"><h2>Scrisoarea către Moșul</h2><p>Moșul se adresează direct copilului, așa că scrie la persoana a doua: „ai învățat să înoți”.</p>
+    <svg viewBox="0 0 420 300" aria-hidden="true"><path d="M40 290V130h340v160Z" fill="#b3252f"/><path d="M250 290V130h130v160Z" fill="#8f1b28"/><path d="M40 130Q40 40 130 40h160q90 0 90 90Z" fill="#cf3a42"/><path d="M250 130Q250 40 290 40q90 0 90 90Z" fill="#a9222e"/><path d="M90 150h110v16H90Z" fill="#3b0a18"/><path id="peek" d="M100 158v-60h90v60Z" fill="#fff" stroke="#f0c5b8" stroke-width="3"/><path d="M84 156h122v12H84Z" fill="#8f1b28"/><path d="M60 40q60-34 150-26 90-8 150 26 34 14 18 30-40-16-80 2-44-16-84 0-50-20-90 0-44-16-78-2-14-16 14-30Z" fill="#fff"/><path d="M92 206h104v52H92Z" fill="#fff1e6"/><text x="144" y="228" text-anchor="middle">Polul</text><text x="144" y="248" text-anchor="middle">Nord</text><path d="M0 288q210-26 420 0v12H0Z" fill="#fff"/></svg></div>
+  <form id="f">
+    <p class="dear">Dragă Moșule,</p>
+    <div class="two"><div><label for="name">Prenumele copilului</label><input id="name" required maxlength="30" autocomplete="off"></div>
+    <div><label for="age">Vârsta</label><select id="age"></select></div></div>
+    <label for="praise">Ai putea să-i spui că…</label><input id="praise" required maxlength="140" placeholder="ai învățat să mergi pe bicicletă" autocomplete="off">
+    <label for="likes">Îi place să se joace cu…</label><input id="likes" required maxlength="80" placeholder="mașinuțe" autocomplete="off">
+    <button class="btn red big">Sună acum</button>
+    <p id="soon" role="status"></p>
+    <p class="small">Textul Moșului ajunge la Fish Audio, iar în Chrome vocea copilului e transcrisă de Google. Acest demo nu salvează nimic. Folosește-l doar cu acordul părintelui.</p>
+  </form>
+</section>
+
+<section class="faq" id="intrebari"><h2>Întrebări de la părinți</h2><div>
+  <details open><summary>Vorbește un om sau un program?</summary><p>Un program. Vocea este generată, iar Moșul urmează un scenariu pregătit din scrisoarea ta. Nu improvizează răspunsuri.</p></details>
+  <details><summary>Ce browser îmi trebuie?</summary><p>Chrome, cu acces la microfon. Dacă microfonul nu merge, răspunsurile se pot scrie în timpul apelului.</p></details>
+  <details><summary>Promite Moșul cadouri?</summary><p>Nu. Notează dorințele și spune clar că nu poate promite totul.</p></details>
+  <details><summary>Se păstrează conversația?</summary><p>Site-ul nu o salvează. Lista de dorințe dispare când închizi pagina, așa că o poți copia înainte.</p></details>
+</div></section>
+</main>
+<footer><p class="brand">Te sună Moșul</p><p>Demo local. Vocea Moșului este generată cu inteligență artificială.</p><a href="#sus">Înapoi sus</a></footer>
+
+<dialog id="phone" aria-label="Apel de la Moș Crăciun">
+  <div class="stage">
+    <svg id="santa" viewBox="0 0 400 400" aria-hidden="true">
+      <g fill="none" stroke="#fff"><circle class="wave" cx="200" cy="210" r="150"/><circle class="wave" cx="200" cy="210" r="150"/><circle class="wave" cx="200" cy="210" r="150"/></g>
+      <circle cx="200" cy="210" r="172" fill="#1d6354"/><clipPath id="round"><path d="M0-60H400V210A172 172 0 0 1 372 210 172 172 0 0 1 28 210H0Z"/></clipPath>
+      <g clip-path="url(#round)"><path d="M40 420Q50 296 200 290 350 296 360 420Z" fill="#c62f38"/><path d="M200 290Q350 296 360 420H230Z" fill="#9f1f2b"/>
+      <g id="head"><path d="M112 176Q104 58 214 44 300 40 330 140 310 128 290 128L288 176Z" fill="#c62f38"/><path d="M214 44Q300 40 330 140 310 128 290 128L288 176H236Q262 100 214 44Z" fill="#9f1f2b"/><circle cx="330" cy="150" r="24" fill="#fff"/><path d="M340 128a24 24 0 0 1-16 45 30 30 0 0 0 16-45Z" fill="#dbe9e4"/>
+        <path d="M118 170h164v70q-10 70-82 70t-82-70Z" fill="#ffd9c4"/><path d="M250 180h32v60q-4 40-36 58 16-60 4-118Z" fill="#f2b79d"/>
+        <path d="M106 214Q84 300 130 340 160 384 200 386 240 384 270 340 316 300 294 214 282 252 246 250 200 236 154 250 118 252 106 214Z" fill="#fff"/><path d="M294 214Q316 300 270 340 240 384 200 386 268 330 262 248 284 244 294 214Z" fill="#dbe9e4"/>
+        <ellipse id="mouth" cx="200" cy="284" rx="24" ry="17" fill="#7c1522"/>
+        <path d="M200 250Q170 238 140 262 128 272 116 262 128 294 166 284 190 278 200 264 210 278 234 284 272 294 284 262 272 272 260 262 230 238 200 250Z" fill="#fff" stroke="#dbe9e4" stroke-width="3"/>
+        <circle cx="146" cy="236" r="16" fill="#f08f80" opacity=".6"/><circle cx="254" cy="236" r="16" fill="#f08f80" opacity=".6"/><ellipse cx="200" cy="240" rx="17" ry="14" fill="#ee9a83"/>
+        <g class="eyes" fill="#3b0a18"><circle cx="165" cy="212" r="8"/><circle cx="235" cy="212" r="8"/></g><path d="M146 194q18-14 34-2M220 192q18-12 34 2" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+        <rect x="96" y="146" width="208" height="42" rx="21" fill="#fff"/><path d="M250 146h33a21 21 0 0 1 0 42H238q20-16 12-42Z" fill="#dbe9e4"/></g></g>
+    </svg>
+    <section id="ringing" hidden><h2>Moș Crăciun</h2><p>te sună de la Polul Nord</p><div class="keys">
+      <button id="later" class="mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm1 9H8v-1.800h3.200V8.500H13ZM7.600 3.200 3.300 6.800A3 3 0 0 1 7.600 3.200Zm8.800 0a3 3 0 0 1 4.300 3.600ZM6 19l1.500 1.200L6 22l-1.500-1Zm12 0-1.500 1.200L18 22l1.500-1Z"/></svg>Mai târziu</button>
+      <button id="write" class="mini"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.500 3 2 6.600 2 11.200c0 2.700 1.600 5.100 4 6.600 0 1.300-.6 2.500-1.500 3.400 2 0 3.900-.8 5.200-2 .7.100 1.500.200 2.300.200 5.500 0 10-3.700 10-8.200S17.500 3 12 3Z"/></svg>Mesaj</button>
+      <button id="no" class="key"><span class="disc stop"><svg viewBox="0 0 24 24" aria-hidden="true" class="down"><path d="M6.600 10.800c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.27-.27.67-.36 1.020-.24 1.120.37 2.330.57 3.570.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.600 21 3 13.400 3 4c0-.55.45-1 1-1h3.500c.55 0 1 .45 1 1 0 1.250.2 2.450.57 3.570.11.35.03.74-.25 1.020Z"/></svg></span>Respinge</button>
+      <button id="yes" class="key"><span class="disc go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.600 10.800c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.27-.27.67-.36 1.020-.24 1.120.37 2.330.57 3.570.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.600 21 3 13.400 3 4c0-.55.45-1 1-1h3.500c.55 0 1 .45 1 1 0 1.250.2 2.450.57 3.570.11.35.03.74-.25 1.020Z"/></svg></span>Răspunde</button></div></section>
+    <section id="call" hidden><p id="state" role="status"></p><p id="line"></p>
+      <form id="say" hidden><input id="typed" aria-label="Răspunsul copilului" placeholder="Vorbește sau scrie aici" autocomplete="off"><button class="btn green">Trimite</button></form>
+      <p id="warn" role="alert"></p><button id="end" class="key"><span class="disc stop"><svg viewBox="0 0 24 24" aria-hidden="true" class="down"><path d="M6.600 10.800c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.27-.27.67-.36 1.020-.24 1.120.37 2.330.57 3.570.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.600 21 3 13.400 3 4c0-.55.45-1 1-1h3.500c.55 0 1 .45 1 1 0 1.250.2 2.450.57 3.570.11.35.03.74-.25 1.020Z"/></svg></span>Închide</button></section>
+    <section id="done" hidden><h2>Lista de dorințe</h2><p>Așa a auzit Moșul:</p><ul id="wishes"></ul><div class="row"><button id="copy" class="btn green">Copiază lista</button><button id="again" class="btn red">Gata</button></div></section>
+  </div>
+</dialog>
+<script src="/vendor/gsap.min.js"></script><script src="/vendor/ScrollTrigger.min.js"></script><script src="/vendor/SplitText.min.js"></script><script src="/vendor/MotionPathPlugin.min.js"></script><script src="/vendor/lenis.min.js"></script>
+<script src="/motion.js"></script><script src="/app.js"></script>
+</body>
+</html>
