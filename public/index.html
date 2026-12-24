@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Te sună Moșul</title>
 <meta name="description" content="Un apel în browser de la Moș Crăciun, pregătit de părinte.">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
@@ -72,7 +72,7 @@
     <label for="likes">Îi place să se joace cu…</label><input id="likes" required maxlength="80" placeholder="mașinuțe" autocomplete="off">
     <button class="btn red big">Sună acum</button>
     <p id="soon" role="status"></p>
-    <p class="small">Textul Moșului ajunge la Fish Audio, iar în Chrome vocea copilului e transcrisă de Google. Acest demo nu salvează nimic. Folosește-l doar cu acordul părintelui.</p>
+    <p class="small" id="privacy">Textul Moșului ajunge la Fish Audio, iar în Chrome vocea copilului e transcrisă de Google. Acest demo nu salvează nimic. Folosește-l doar cu acordul părintelui.</p>
   </form>
 </section>
 
@@ -83,7 +83,7 @@
   <details><summary>Se păstrează conversația?</summary><p>Site-ul nu o salvează. Lista de dorințe dispare când închizi pagina, așa că o poți copia înainte.</p></details>
 </div></section>
 </main>
-<footer><p class="brand">Te sună Moșul</p><p>Demo local. Vocea Moșului este generată cu inteligență artificială.</p><a href="#sus">Înapoi sus</a></footer>
+<footer><p class="brand">Te sună Moșul</p><p>Demo. Vocea Moșului este generată cu inteligență artificială.</p><a href="#sus">Înapoi sus</a></footer>
 
 <dialog id="phone" aria-label="Apel de la Moș Crăciun">
   <div class="stage">
@@ -111,7 +111,7 @@
     <section id="done" hidden><h2>Lista de dorințe</h2><p>Așa a auzit Moșul:</p><ul id="wishes"></ul><div class="row"><button id="copy" class="btn green">Copiază lista</button><button id="again" class="btn red">Gata</button></div></section>
   </div>
 </dialog>
-<script src="/vendor/gsap.min.js"></script><script src="/vendor/ScrollTrigger.min.js"></script><script src="/vendor/SplitText.min.js"></script><script src="/vendor/MotionPathPlugin.min.js"></script><script src="/vendor/lenis.min.js"></script>
-<script src="/motion.js"></script><script src="/app.js"></script>
+<script src="vendor/gsap.min.js"></script><script src="vendor/ScrollTrigger.min.js"></script><script src="vendor/SplitText.min.js"></script><script src="vendor/MotionPathPlugin.min.js"></script><script src="vendor/lenis.min.js"></script>
+<script src="motion.js"></script><script src="app.js"></script>
 </body>
 </html>

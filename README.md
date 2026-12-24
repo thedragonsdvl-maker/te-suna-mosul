@@ -2,6 +2,8 @@
 
 Demo în română: părintele scrie o scrisoare, iar Moș Crăciun „sună” copilul în browser.
 
+Versiunea publică: https://thedragonsdvl-maker.github.io/te-suna-mosul/ (cu vocea browserului, nu Fish Audio)
+
 ## Pornire
 
 Ai nevoie de Node.js 22 sau mai nou și de Chrome.

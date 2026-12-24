@@ -1,4 +1,7 @@
 const $ = id => document.getElementById(id);
+// GitHub Pages nu poate rula server.js, deci acolo vorbeste vocea browserului.
+const STATIC = location.hostname.endsWith('.github.io');
+if (STATIC) $('privacy').textContent = 'Moșul folosește vocea browserului, care poate suna diferit pe fiecare dispozitiv. În Chrome, vocea copilului e transcrisă de Google. Acest demo nu salvează nimic. Folosește-l doar cu acordul părintelui.';
 const nums = ['zero','unu','doi','trei','patru','cinci','șase','șapte','opt','nouă','zece','unsprezece','doisprezece'];
 const words = s => s.replace(/\d+/g, n => nums[n] ?? n);
 const clean = s => words(s.trim().replace(/[\[\]<>]/g, '').replace(/[.!?]+$/, ''));
@@ -64,7 +67,7 @@ function lipSync(audio) {
 const voices = new Map();
 function voice(text) {
   if (!voices.has(text)) {
-    const p = fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) })
+    const p = fetch('api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) })
       .then(async r => { if (!r.ok) throw Error((await r.json()).error); return r.blob(); });
     p.catch(() => voices.delete(text));
     voices.set(text, p);
@@ -84,13 +87,13 @@ const lines = k => {
   };
 };
 // Pe rand, doar replicile probabile; se opreste la prima eroare sau la inchidere.
-async function prepare(l, on) { try { for (const k of ['hello', 'glad', 'wish', 'play', 'bye']) { if (!on()) return; await voice(l[k]); } } catch {} }
+async function prepare(l, on) { if (STATIC) return; try { for (const k of ['hello', 'glad', 'wish', 'play', 'bye']) { if (!on()) return; await voice(l[k]); } } catch {} }
 async function speak(c, text) {
   if (!c.on) return;
   $('say').hidden = true; $('state').textContent = 'Moșul se gândește…'; $('line').textContent = '';
   let blob;
   try {
-    blob = await voice(text);
+    if (!STATIC) blob = await voice(text);
   } catch (e) { if (c.on) $('warn').textContent = e.message + '. Folosesc vocea browserului.'; }
   if (!c.on) return;
   $('state').textContent = 'Moșul vorbește'; $('line').textContent = text; Motion.mood('speak');
