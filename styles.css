@@ -1,7 +1,7 @@
-@font-face{font-family:Yeseva;src:url(/vendor/yeseva-one-latin-ext-400-normal.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF}
-@font-face{font-family:Yeseva;src:url(/vendor/yeseva-one-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
-@font-face{font-family:Figtree;font-weight:300 900;src:url(/vendor/figtree-latin-ext-wght-normal.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF}
-@font-face{font-family:Figtree;font-weight:300 900;src:url(/vendor/figtree-latin-wght-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Yeseva;src:url(vendor/yeseva-one-latin-ext-400-normal.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:Yeseva;src:url(vendor/yeseva-one-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Figtree;font-weight:300 900;src:url(vendor/figtree-latin-ext-wght-normal.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF}
+@font-face{font-family:Figtree;font-weight:300 900;src:url(vendor/figtree-latin-wght-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
 :root{color-scheme:light;--ink:#3b0a18;--red:#b3252f;--deep:#5a0d20;--pine:#12463b;--snow:#fff6f1;--pad:max(5vw,18px)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html.lenis{height:auto}.lenis.lenis-stopped{overflow:hidden}
