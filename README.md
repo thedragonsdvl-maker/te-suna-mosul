@@ -23,7 +23,7 @@ npx wrangler deploy
 npx wrangler secret put FISH_API_KEY
 ```
 
-Ultima comandă cere cheia în terminal; ea rămâne ascunsă la Cloudflare. Limitele sunt 12 replici noi pe minut pentru un vizitator și 300 pe zi în total (`wrangler.jsonc`).
+Ultima comandă cere cheia în terminal; ea rămâne ascunsă la Cloudflare. Limitele sunt 24 de bucăți de voce pe minut pentru un vizitator și 600 pe zi în total (o replică are cel mult două) (`wrangler.jsonc`).
 
 AI-ul nu cere altă cheie. Planul gratuit are 10.000 de neuroni pe zi, iar site-ul se oprește la 600 de replici AI pe zi (`LIMIT_CHAT_DAY`). Pentru test local cu AI: `npx wrangler dev`.
 

@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { ALERT, MAX_TURNS, MODEL, check, danger, parse, request as ask } from './santa.js';
+import { ALERT, MAX_TURNS, MODEL, check, danger, opening, parse, request as ask } from './santa.js';
 
 const json = (status, error) => Response.json({ error }, { status });
 
@@ -22,20 +22,60 @@ async function chat(request, env) {
   let body;
   try { body = check(await request.json()); } catch { return json(400, 'JSON invalid'); }
   if (!body) return json(400, 'Conversație invalidă');
-  if (danger(body.talk.at(-1).text)) return Response.json({ reply: ALERT, wish: '', alert: true, last: true });
+  if (danger(body.talk.at(-1).text)) return lines(async send => { send({ say: ALERT }); send({ wish: '', alert: true, last: true }); });
   const { success } = await env.CHAT_PER_VISITOR.limit({ key: visitor(request) });
   if (!success || !await env.QUOTA.getByName('chat').take(Number(env.LIMIT_CHAT_DAY) || 600)) return json(429, 'Moșul are prea multe apeluri acum');
-  const input = ask(body.kid, body.talk);
-  let out;
-  // A doua incercare acopera un raspuns blocat, un JSON gresit sau o replica respinsa de filtru.
-  for (let i = 0; i < 2 && !out; i++) {
-    try {
-      const late = new Promise((_, no) => setTimeout(no, 8000, Error('prea lent')));
-      out = parse(await Promise.race([env.AI.run(MODEL, input), late]));
-    } catch (e) { console.error('AI', e.name, e.message.slice(0, 80)); }
-  }
-  if (!out) return json(502, 'Moșul nu poate răspunde liber acum');
-  return Response.json({ ...out, last: out.alert || out.bye || body.talk.length >= MAX_TURNS * 2 }, { headers: { 'Cache-Control': 'no-store' } });
+  const input = ask(body.kid, body.talk), full = body.talk.length >= MAX_TURNS * 2;
+  return lines(async send => {
+    // Se reincearca doar daca Mosul nu a inceput inca sa vorbeasca.
+    for (let i = 0, said = ''; i < 2 && !said; i++) {
+      let out;
+      try {
+        const raw = await read(env, input, part => {
+          if (said) return true;
+          said = opening(part);
+          if (said) send({ say: said });
+          return !!said;
+        });
+        out = parse(raw);
+      } catch (e) { console.error('AI', e.name, e.message.slice(0, 80)); }
+      if (!out) { if (said) send({ wish: '', alert: false, last: full }); continue; }
+      const rest = out.reply.startsWith(said) ? out.reply.slice(said.length).trim() : '';
+      if (!said || rest || out.alert) send({ say: out.alert ? out.reply : rest });
+      send({ wish: out.wish, alert: out.alert, last: out.alert || out.bye || full });
+      return;
+    }
+  });
+}
+
+// Raspuns trimis pe bucati: cate un JSON pe linie.
+function lines(work) {
+  const { readable, writable } = new TransformStream(), out = writable.getWriter(), enc = new TextEncoder();
+  const send = o => { out.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => {}); };
+  work(send).catch(e => console.error('AI', e.message)).finally(() => out.close().catch(() => {}));
+  return new Response(readable, { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+// Citeste textul AI pe masura ce apare: 4 secunde pentru prima propozitie, 10 pentru tot.
+async function read(env, input, onText) {
+  let reader, raw = '', buf = '', timer;
+  const start = Date.now();
+  const soon = (p, end) => Promise.race([p, new Promise((_, no) => { timer = setTimeout(no, Math.max(0, start + end - Date.now()), Error('prea lent')); })]).finally(() => clearTimeout(timer));
+  let end = 4000;
+  try {
+    reader = (await soon(env.AI.run(MODEL, input), end)).pipeThrough(new TextDecoderStream()).getReader();
+    for (;;) {
+      const { done, value } = await soon(reader.read(), end);
+      if (done) return raw;
+      buf += value;
+      const rows = buf.split('\n'); buf = rows.pop();
+      for (const row of rows) if (row.startsWith('data: {')) {
+        const d = JSON.parse(row.slice(6));
+        raw += d.choices?.[0]?.delta?.content ?? '';
+      }
+      if (onText(raw)) end = 10000;
+    }
+  } catch (e) { reader?.cancel().catch(() => {}); throw e; }
 }
 
 async function tts(request, env) {

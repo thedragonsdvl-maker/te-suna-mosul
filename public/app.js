@@ -71,11 +71,36 @@ const voices = new Map();
 function voice(text) {
   if (!voices.has(text)) {
     const p = fetch('api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) })
-      .then(async r => { if (!r.ok) throw Error((await r.json()).error); return r.blob(); });
-    p.catch(() => voices.delete(text));
+      .then(async r => {
+        if (!r.ok) throw Error((await r.json()).error);
+        // Gata de la primul sunet; restul se descarca in timp ce Mosul vorbeste.
+        const v = { chunks: [], over: false }, reader = r.body.getReader();
+        const pull = async () => { const { done, value } = await reader.read(); if (done) v.over = true; else v.chunks.push(value); };
+        await pull();
+        if (v.over) throw Error('Voce goală');
+        v.all = (async () => { try { while (!v.over) await pull(); } catch { v.over = true; voices.delete(text); } })();
+        return v;
+      });
+    p.then(() => { p.ready = true; }, () => voices.delete(text));
     voices.set(text, p);
   }
   return voices.get(text);
+}
+const LIVE = window.MediaSource?.isTypeSupported('audio/mpeg');
+async function source(v) {
+  if (!LIVE || v.over) { await v.all; return URL.createObjectURL(new Blob(v.chunks, { type: 'audio/mpeg' })); }
+  const ms = new MediaSource();
+  ms.onsourceopen = async () => {
+    try {
+      const sb = ms.addSourceBuffer('audio/mpeg');
+      for (let i = 0; ms.readyState === 'open';) {
+        if (i < v.chunks.length) { const ok = new Promise((y, n) => { sb.onupdateend = y; sb.onerror = n; }); sb.appendBuffer(v.chunks[i++]); await ok; }
+        else if (v.over) return ms.endOfStream();
+        else await new Promise(r => setTimeout(r, 30));
+      }
+    } catch { if (ms.readyState === 'open') ms.endOfStream('decode'); }
+  };
+  return URL.createObjectURL(ms);
 }
 const lines = k => {
   const news = `Spiridușii mi-au spus că ai ${k.age} ani și că ${k.praise}. Bravo! Sunt foarte mândru de tine. Ce ți-ai dori de Crăciun?`;
@@ -86,23 +111,26 @@ const lines = k => {
     wish: 'Ce dorință frumoasă! Am notat-o în cartea mea cea mare. Mai este ceva ce ți-ai dori?',
     noWish: 'Nu-i nimic, te mai poți gândi. Îți vine în minte vreo dorință?',
     play: `Am înțeles! Nu pot promite totul, dar spiridușii vor citi lista cu mare grijă. Am auzit că îți place să te joci cu ${k.likes}. Cu cine te joci cel mai mult?`,
+    pause: 'Stai puțin, mă gândesc.',
     quiet: `Cred că nu te mai aud bine, ${k.name}. Mă cheamă renii la sanie. Ai grijă de cei dragi. Crăciun fericit! Ho, ho, ho!`,
     bye: `Ce frumos! Acum mă cheamă renii, trebuie să pregătim sania. Ai grijă de cei dragi, ${k.name}. Crăciun fericit! Ho, ho, ho!`,
   };
 };
-// Salutul e mereu acelasi, deci poate fi cerut inainte sa raspunda copilul.
-async function prepare(l, on) { if (STATIC) return; try { for (const k of ['hello']) { if (!on()) return; await voice(l[k]); } } catch {} }
-async function speak(c, text) {
+// Salutul si replica de asteptare sunt mereu aceleasi, deci pot fi cerute inainte sa raspunda copilul.
+async function prepare(l, on) { if (STATIC) return; try { for (const k of ['hello', 'pause']) { if (!on()) return; await voice(l[k]); } } catch {} }
+// before: ce s-a spus deja din aceeasi replica, ca textul sa nu dispara intre bucati.
+async function speak(c, text, before = '') {
   if (!c.on) return;
-  $('say').hidden = true; $('state').textContent = 'Moșul se gândește…'; $('line').textContent = '';
-  let blob;
+  $('say').hidden = true;
+  if (!before) { $('state').textContent = 'Moșul se gândește…'; $('line').textContent = ''; }
+  let sound;
   try {
-    if (!STATIC) blob = await voice(text);
+    if (!STATIC) sound = await source(await voice(text));
   } catch (e) { if (c.on) $('warn').textContent = e.message + '. Folosesc vocea browserului.'; }
   if (!c.on) return;
-  $('state').textContent = 'Moșul vorbește'; $('line').textContent = text; Motion.mood('speak');
-  if (blob) {
-    const url = URL.createObjectURL(blob), a = new Audio(url), quiet = lipSync(a);
+  $('state').textContent = 'Moșul vorbește'; $('line').textContent = (before + ' ' + text).trim(); Motion.mood('speak');
+  if (sound) {
+    const url = sound, a = new Audio(url), quiet = lipSync(a);
     await new Promise(r => { a.onended = a.onerror = r; c.stop.push(() => { a.pause(); r(); }); a.play().catch(r); });
     quiet(); URL.revokeObjectURL(url);
   } else {
@@ -139,7 +167,7 @@ function listen(c) {
       rec.onresult = e => {
         if (over || deaf) return;
         heard = [...e.results].map(r => r[0].transcript).join(' ').trim();
-        box.value = heard; patience(15000);
+        box.value = heard; patience(heard ? 1300 : 15000); // 1,3 s fara cuvinte noi: copilul a terminat
         if (heard && e.results[e.results.length - 1].isFinal) done(heard);
       };
       rec.onerror = e => {
@@ -171,15 +199,37 @@ async function askMic() {
 }
 const no = t => /^(nu|nimic|atât|gata)(?![a-zăâîșț])/i.test(t);
 const sad = t => /(^|\s)(rău|trist|tristă|supărat|supărată|bolnav|bolnavă)(?=\s|[.,!?]|$)/i.test(t);
-// Raspunsul liber al Mosului; null inseamna ca trecem pe scenariul fix.
-async function think(c, talk) {
-  $('say').hidden = true; $('state').textContent = 'Moșul se gândește…'; Motion.mood('listen');
-  const { name, age, praise, likes } = child, stop = new AbortController(), t = setTimeout(() => stop.abort(), 28000);
+// Cere raspunsul liber; fiecare bucata ajunge la tell() imediat ce e gata.
+async function think(c, talk, tell) {
+  const { name, age, praise, likes } = child, stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
   c.stop.push(() => stop.abort());
   try {
     const r = await fetch('api/chat', { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kid: { name, age, praise, likes }, talk }) });
-    return r.ok ? await r.json() : null;
-  } catch { return null; } finally { clearTimeout(t); }
+    if (!r.ok) return;
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let buf = ''; ;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      buf += value; const rows = buf.split('\n'); buf = rows.pop();
+      rows.filter(Boolean).forEach(x => tell(JSON.parse(x)));
+    }
+  } catch {} finally { clearTimeout(t); }
+}
+// Spune prima propozitie cat timp restul inca se scrie. Null inseamna ca AI-ul nu a raspuns.
+async function reply(c, talk) {
+  $('say').hidden = true; $('state').textContent = 'Moșul se gândește…'; $('line').textContent = ''; Motion.mood('listen');
+  const parts = [], d = { wish: '', alert: false, last: false }; let over = false, bell = () => {}, begin, said = '';
+  const started = new Promise(r => { begin = r; }); // prima bucata are si vocea gata, sau nu mai vine nimic
+  think(c, talk, m => { if (m.say) { parts.push(m.say); voice(m.say).catch(() => {}).then(begin); } else Object.assign(d, m); bell(); }).then(() => { over = true; if (!parts.length) begin(); bell(); });
+  // Daca dureaza, Mosul spune ceva in loc sa taca.
+  const pause = child.lines.pause;
+  if (await Promise.race([started.then(() => false), wait(c, 3000).then(() => true)]) && c.on && voices.get(pause)?.ready) { await speak(c, pause); if (c.on) { $('state').textContent = 'Moșul se gândește…'; $('line').textContent = ''; Motion.mood('listen'); } }
+  while (c.on) {
+    if (parts.length) { const p = parts.shift(); await speak(c, p, said); said = (said + ' ' + p).trim(); }
+    else if (over) break;
+    else await new Promise(r => { bell = r; });
+  }
+  return said ? { ...d, reply: said } : null;
 }
 async function run(c) {
   const l = child.lines, talk = [{ who: 'santa', text: l.hello }];
@@ -191,12 +241,11 @@ async function run(c) {
     silent = text ? 0 : silent + 1;
     if (silent === 2) { await speak(c, l.quiet); return finish(c); }
     talk.push({ who: 'kid', text });
-    const d = STATIC ? null : await think(c, talk);
+    const d = STATIC ? null : await reply(c, talk);
     if (!c.on) return;
     if (!d) { if (talk.length === 2) return script(c, text); await speak(c, l.quiet); return finish(c); }
     if (d.wish && !c.wishes.some(w => w.toLowerCase().includes(d.wish.toLowerCase()))) c.wishes.push(d.wish);
     c.alert ||= d.alert; talk.push({ who: 'santa', text: d.reply });
-    await speak(c, d.reply);
     if (d.last) return finish(c);
   }
 }

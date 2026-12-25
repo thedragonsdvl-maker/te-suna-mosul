@@ -9,7 +9,7 @@ ${JSON.stringify({ prenume: k.name, vârsta: k.age, laudă: k.praise, joacă: k.
 
 Cum vorbești:
 - Răspunde mai întâi exact la ce a spus copilul, apoi pune cel mult o întrebare simplă.
-- Una până la trei propoziții scurte, cel mult 40 de cuvinte, pe înțelesul vârstei lui.
+- Una sau două propoziții scurte plus eventual întrebarea, cel mult 25 de cuvinte în total, pe înțelesul vârstei lui.
 - Română corectă, cu diacritice. Scrie numerele în litere. Fără emoji, liste, paranteze sau indicații de scenă.
 - Nu ghici dacă e fată sau băiat: evită „micuțule”, „curajos”, „liniștită” și orice cuvânt care arată genul copilului.
 - „Ho, ho, ho” doar din când în când. Nu repeta ce ai spus deja și nu pune aceeași întrebare de două ori.
@@ -66,20 +66,34 @@ export function request(k, talk) {
     : turn === 1 ? `După ce răspunzi, dacă topic este "normal", spune-i neapărat că spiridușii ți-au povestit că ${k.praise} și felicită-l.`
     : turn === 3 && 'Dacă nu ai aflat încă ce își dorește de Crăciun, întreabă acum.';
   if (note) messages[0].content += '\n\nAcum: ' + note;
-  return { messages, max_completion_tokens: 300, temperature: 0.7, chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_object' } };
+  return { messages, max_completion_tokens: 220, stream: true, temperature: 0.7, chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_object' } };
 }
 
 const clip = (s, n) => typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '';
 // Ultima plasa: linkuri, numere lungi si cuvinte care nu au ce cauta intr-un apel cu un copil.
 const BAD = /https?:|www\.|@|\d{5,}|(?<!\p{L})(sex\p{L}*|porn\p{L}*|drog\p{L}*|sinucid\p{L}*|omor\p{L}*|ucid\p{L}*|pul[ăa]|pizd\p{L}*|fut\p{L}{0,3}|dracu\p{L}*|naiba|vodc\p{L}*|țig[ăa]r\p{L}*)(?!\p{L})/iu;
+function tidy(text) {
+  const s = clip(text, 450).replace(/\p{Extended_Pictographic}|[*_#[\]<>]/gu, '').trim();
+  if (BAD.test(s)) throw Error('Raspuns respins');
+  return s;
+}
 const UNSAFE = /(pistol|pușc|arm[ăe]|cuțit|petard|artifici|brichet|grenad)\p{L}*/iu, TOY = /juc[ăa]rie|cu ap[ăa]|plastic|nerf/iu;
 
-export function parse(out) {
-  const raw = out?.choices?.[0]?.message?.content ?? out?.response;
-  const d = typeof raw === 'string' ? JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) : raw;
+// Prima propozitie, cat timp restul inca se scrie. "topic" vine primul, deci semnalele grave opresc tot.
+export function opening(raw) {
+  const topic = raw.match(/"topic"\s*:\s*"([^"]*)"/)?.[1];
+  const text = raw.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/)?.[1];
+  if (!topic || topic === 'abuz' || !text) return '';
+  // Cel putin 25 de caractere, ca urmatoarea parte sa fie gata cand se termina prima.
+  const first = text.match(/^.{25,}?[.!?](?=\s)/s)?.[0];
+  return first ? tidy(JSON.parse(`"${first}"`)) : '';
+}
+
+export function parse(raw) {
+  const d = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
   if (d?.topic === 'abuz') return { reply: ALERT, wish: '', alert: true };
-  const reply = clip(d?.reply, 450).replace(/\p{Extended_Pictographic}|[*_#[\]<>]/gu, '').trim();
-  if (!reply || BAD.test(reply)) throw Error('Raspuns respins');
+  const reply = tidy(d?.reply);
+  if (!reply) throw Error('Raspuns gol');
   const wish = clip(d.wish, 100);
   return { reply, wish: BAD.test(wish) || (UNSAFE.test(wish) && !TOY.test(wish)) ? '' : wish, alert: false, bye: d.bye === true };
 }
