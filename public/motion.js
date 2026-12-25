@@ -72,32 +72,14 @@ const Motion = (() => {
   $('#motion').onclick = e => { snowOn = !snowOn; loops.forEach(l => l.paused(!snowOn)); e.currentTarget.textContent = snowOn ? 'Oprește ninsoarea' : 'Pornește ninsoarea'; e.currentTarget.setAttribute('aria-pressed', !snowOn); };
   document.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { if (d.open && !reduced) gsap.from(d.querySelector('p'), { y: -8, opacity: 0, duration: .25, ease: 'power2.out' }); ScrollTrigger.refresh(); }));
 
-  // Portretul Mosului in timpul apelului.
-  gsap.set('#mouth', { scaleY: .12, transformOrigin: '50% 20%' });
-  const mouthTo = gsap.quickTo('#mouth', 'scaleY', { duration: .08 });
-  let waves, bob;
-  const calm = () => { waves?.kill(); bob?.kill(); gsap.set('.wave', { opacity: 0, scale: 1 }); gsap.to('#head', { rotation: 0, y: 0, duration: .3 }); };
   return {
-    lock(on) { on ? lenis?.stop() : lenis?.start(); document.documentElement.style.overflow = on ? 'hidden' : ''; loops.forEach(l => l.paused(on || !snowOn)); },
-    // Scrisoarea zboara, apoi apare telefonul.
+    // Scrisoarea zboara la Polul Nord.
     send(done) {
       if (reduced) return done();
       const form = $('.write form');
       gsap.timeline({ defaults: { overwrite: true } }).to(form, { scale: .12, rotation: -14, duration: .5, ease: 'power3.in' })
         .to(form, { x: 160, y: -innerHeight, rotation: 20, duration: .5, ease: 'power2.in' })
-        .add(done).set(form, { clearProps: 'transform' });
+        .add(done).set(form, { clearProps: 'transform' }).fromTo(form, { autoAlpha: 0 }, { autoAlpha: 1, duration: .4 });
     },
-    view(el) { gsap.from(el.children, reduced ? { opacity: 0, duration: .15 } : { y: 22, opacity: 0, stagger: .06, duration: .4, ease: 'power3.out', clearProps: 'transform,opacity' }); },
-    mood(m) {
-      calm(); mouthTo(.12);
-      if (reduced || m === 'off') return;
-      if (m !== 'speak') waves = gsap.fromTo('.wave', { scale: 1.12, opacity: .7, transformOrigin: '50% 50%' }, { scale: 1.45, opacity: 0, duration: 2.1, ease: 'sine.out', stagger: { each: .7, repeat: -1 } });
-      gsap.set('#head', { transformOrigin: '50% 85%' });
-      bob = m === 'ring' ? gsap.fromTo('#head', { rotation: -5 }, { rotation: 5, duration: .35, repeat: -1, yoyo: true, ease: 'sine.inOut' })
-        : m === 'listen' ? gsap.to('#head', { rotation: 6, duration: .8, ease: 'power2.out' })
-        : gsap.fromTo('#head', { rotation: -2, y: 0 }, { rotation: 2.5, y: -4, duration: .9, repeat: -1, yoyo: true, ease: 'sine.inOut' });
-    },
-    blinkNow() { if (!reduced) gsap.fromTo('.eyes', { scaleY: 1, transformOrigin: '50% 50%' }, { scaleY: .1, duration: .09, repeat: 1, yoyo: true }); },
-    mouth: v => mouthTo(gsap.utils.clamp(.12, 1, v)),
   };
 })();

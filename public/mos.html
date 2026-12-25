@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pagina Moșului</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="desk">
+<main>
+  <p class="brand">Pagina Moșului</p>
+  <form id="login"><label for="pass">Parola</label><input id="pass" type="password" required autocomplete="current-password"><button class="btn red big">Intră</button><p id="wrong" role="alert"></p></form>
+  <section id="inbox" hidden>
+    <h1>Cereri de apel</h1>
+    <div class="bar"><p id="info" role="status"></p><button id="bell" class="btn green">Pornește notificările</button><button id="out" class="btn line">Ieși</button></div>
+    <ul id="cards"></ul>
+  </section>
+</main>
+<dialog id="phone" aria-label="Apelul Moșului">
+  <div class="stage">
+    <svg id="santa" viewBox="0 0 400 400" aria-hidden="true">
+      <g fill="none" stroke="#fff"><circle class="wave" cx="200" cy="210" r="150"/><circle class="wave" cx="200" cy="210" r="150"/><circle class="wave" cx="200" cy="210" r="150"/></g>
+      <circle cx="200" cy="210" r="172" fill="#1d6354"/><clipPath id="round"><path d="M0-60H400V210A172 172 0 0 1 372 210 172 172 0 0 1 28 210H0Z"/></clipPath>
+      <g clip-path="url(#round)"><path d="M40 420Q50 296 200 290 350 296 360 420Z" fill="#c62f38"/><path d="M200 290Q350 296 360 420H230Z" fill="#9f1f2b"/>
+      <g id="head"><path d="M112 176Q104 58 214 44 300 40 330 140 310 128 290 128L288 176Z" fill="#c62f38"/><path d="M214 44Q300 40 330 140 310 128 290 128L288 176H236Q262 100 214 44Z" fill="#9f1f2b"/><circle cx="330" cy="150" r="24" fill="#fff"/><path d="M340 128a24 24 0 0 1-16 45 30 30 0 0 0 16-45Z" fill="#dbe9e4"/>
+        <path d="M118 170h164v70q-10 70-82 70t-82-70Z" fill="#ffd9c4"/><path d="M250 180h32v60q-4 40-36 58 16-60 4-118Z" fill="#f2b79d"/>
+        <path d="M106 214Q84 300 130 340 160 384 200 386 240 384 270 340 316 300 294 214 282 252 246 250 200 236 154 250 118 252 106 214Z" fill="#fff"/><path d="M294 214Q316 300 270 340 240 384 200 386 268 330 262 248 284 244 294 214Z" fill="#dbe9e4"/>
+        <ellipse id="mouth" cx="200" cy="284" rx="24" ry="17" fill="#7c1522"/>
+        <path d="M200 250Q170 238 140 262 128 272 116 262 128 294 166 284 190 278 200 264 210 278 234 284 272 294 284 262 272 272 260 262 230 238 200 250Z" fill="#fff" stroke="#dbe9e4" stroke-width="3"/>
+        <circle cx="146" cy="236" r="16" fill="#f08f80" opacity=".6"/><circle cx="254" cy="236" r="16" fill="#f08f80" opacity=".6"/><ellipse cx="200" cy="240" rx="17" ry="14" fill="#ee9a83"/>
+        <g class="eyes" fill="#3b0a18"><circle cx="165" cy="212" r="8"/><circle cx="235" cy="212" r="8"/></g><path d="M146 194q18-14 34-2M220 192q18-12 34 2" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+        <rect x="96" y="146" width="208" height="42" rx="21" fill="#fff"/><path d="M250 146h33a21 21 0 0 1 0 42H238q20-16 12-42Z" fill="#dbe9e4"/></g></g>
+    </svg>
+    <section id="dial" hidden><h2 id="who"></h2><p id="number"></p><p id="about"></p>
+      <ol><li>Pornește apelul în Phone Link.</li><li>Așteaptă până răspunde.</li><li>Apasă butonul verde și Moșul începe să vorbească.</li></ol>
+      <div class="row"><a id="tel" class="btn light">Deschide apelul din nou</a><button id="copynum" class="btn light">Copiază numărul</button></div>
+      <div class="keys"><button id="no" class="key"><span class="disc stop"><svg viewBox="0 0 24 24" aria-hidden="true" class="down"><path d="M6.600 10.800c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.27-.27.67-.36 1.020-.24 1.120.37 2.330.57 3.570.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.600 21 3 13.400 3 4c0-.55.45-1 1-1h3.500c.55 0 1 .45 1 1 0 1.250.2 2.450.57 3.570.11.35.03.74-.25 1.020Z"/></svg></span>Nu a răspuns</button><button id="yes" class="key"><span class="disc go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.600 10.800c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.27-.27.67-.36 1.020-.24 1.120.37 2.330.57 3.570.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.600 21 3 13.400 3 4c0-.55.45-1 1-1h3.500c.55 0 1 .45 1 1 0 1.250.2 2.450.57 3.570.11.35.03.74-.25 1.020Z"/></svg></span>A răspuns</button></div></section>
+    <section id="call" hidden><p id="state" role="status"></p><p id="line"></p>
+      <form id="say" hidden><input id="typed" aria-label="Răspunsul copilului" placeholder="Vorbește sau scrie aici" autocomplete="off"><button class="btn green">Trimite</button></form>
+      <p id="warn" role="alert"></p><button id="end" class="key"><span class="disc stop"><svg viewBox="0 0 24 24" aria-hidden="true" class="down"><path d="M6.600 10.800c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.27-.27.67-.36 1.020-.24 1.120.37 2.330.57 3.570.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.600 21 3 13.400 3 4c0-.55.45-1 1-1h3.500c.55 0 1 .45 1 1 0 1.250.2 2.450.57 3.570.11.35.03.74-.25 1.020Z"/></svg></span>Închide</button></section>
+    <section id="done" hidden><h2>SMS pentru părinte</h2><p>Închide apelul, apoi trimite-i mesajul la <b id="smsto"></b>.</p><p id="tell" class="tell" role="alert" hidden></p>
+      <textarea id="sms" rows="5" aria-label="Textul SMS-ului"></textarea>
+      <div class="row"><button id="copy" class="btn green">Copiază SMS-ul</button><button id="copynum2" class="btn light">Copiază numărul</button></div>
+      <div class="row"><button id="again" class="btn red">Gata, șterge cererea</button><button id="keep" class="btn light">Păstrează cererea</button></div></section>
+  </div>
+</dialog>
+<script src="vendor/gsap.min.js"></script><script src="mos.js"></script>
+</body>
+</html>

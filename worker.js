@@ -15,7 +15,72 @@ export class Quota extends DurableObject {
   }
 }
 
+// Cererile de apel. Se sterg dupa apel sau, daca nu suna nimeni, dupa 48 de ore.
+const KEEP = 48 * 3600e3, MAX_OPEN = 40;
+export class Inbox extends DurableObject {
+  async all() { return [...(await this.ctx.storage.list({ prefix: 'r:' })).values()].filter(r => r.at > Date.now() - KEEP); }
+  async add(r) {
+    const open = await this.all();
+    if (open.some(o => o.phone === r.phone)) return 'exista';
+    if (open.length >= MAX_OPEN) return 'plin';
+    const id = crypto.randomUUID();
+    await this.ctx.storage.put('r:' + id, { ...r, id, at: Date.now() });
+    if (!await this.ctx.storage.getAlarm()) await this.ctx.storage.setAlarm(Date.now() + KEEP);
+    return 'ok';
+  }
+  async remove(id) { await this.ctx.storage.delete('r:' + id); }
+  async alarm() {
+    const all = [...(await this.ctx.storage.list({ prefix: 'r:' })).values()], old = Date.now() - KEEP;
+    for (const r of all) if (r.at <= old) await this.remove(r.id);
+    const left = all.filter(r => r.at > old).map(r => r.at);
+    if (left.length) await this.ctx.storage.setAlarm(Math.min(...left) + KEEP);
+  }
+}
+
 const visitor = request => request.headers.get('CF-Connecting-IP') ?? 'local';
+
+// Doar mobile din Moldova si Romania, ca nimeni sa nu ceara apeluri scumpe.
+function mobile(raw) {
+  const n = String(raw).replace(/[\s().\-\/]/g, '').replace(/^00/, '+');
+  const md = n.match(/^(?:\+373|0)([67]\d{7})$/), ro = n.match(/^(?:\+40|0)(7\d{8})$/);
+  return md ? '+373' + md[1] : ro ? '+40' + ro[1] : null;
+}
+
+async function ask4call(request, env) {
+  if (Number(request.headers.get('Content-Length')) > 4000) return json(413, 'Text prea lung');
+  let b;
+  try { b = await request.json(); } catch { return json(400, 'JSON invalid'); }
+  const text = (s, n) => typeof s === 'string' && s.trim() && s.length <= n ? s.trim() : null;
+  const r = { name: text(b?.name, 30), age: b?.age, praise: text(b?.praise, 140), likes: text(b?.likes, 80), phone: mobile(b?.phone) };
+  if (!r.phone) return json(400, 'Scrie un număr de mobil din Moldova sau România, de exemplu 069 123 456');
+  if (!r.name || !r.praise || !r.likes || !Number.isInteger(r.age) || r.age < 3 || r.age > 40) return json(400, 'Completează toate câmpurile');
+  if (b.consent !== true) return json(400, 'E nevoie de acordul părintelui');
+  if (!env.ADMIN_PASS) return json(503, 'Cererile nu sunt deschise încă');
+  const { success } = await env.ASK_PER_VISITOR.limit({ key: visitor(request) });
+  if (!success || !await env.QUOTA.getByName('cereri').take(Number(env.LIMIT_ASK_DAY) || 60)) return json(429, 'Moșul are prea multe cereri acum. Încearcă mai târziu');
+  const done = await env.INBOX.getByName('toate').add(r);
+  if (done === 'exista') return json(409, 'Moșul are deja o cerere pentru acest număr');
+  if (done === 'plin') return json(429, 'Moșul are prea multe cereri acum. Încearcă mai târziu');
+  return Response.json({ ok: true });
+}
+const list = async (request, env) => Response.json(await env.INBOX.getByName('toate').all(), { headers: { 'Cache-Control': 'no-store' } });
+async function remove(request, env) {
+  let id;
+  try { ({ id } = await request.json()); } catch { return json(400, 'JSON invalid'); }
+  if (typeof id !== 'string') return json(400, 'Cerere invalidă');
+  await env.INBOX.getByName('toate').remove(id);
+  return Response.json({ ok: true });
+}
+
+// Pagina Mosului se deschide doar cu parola. Limita incetineste ghicitul.
+async function locked(request, env) {
+  if (!env.ADMIN_PASS || env.ADMIN_PASS.length < 10) return json(503, 'Parola ADMIN_PASS lipsește sau are sub 10 caractere');
+  if (!(await env.ADMIN_PER_VISITOR.limit({ key: visitor(request) })).success) return json(429, 'Prea multe încercări. Așteaptă un minut');
+  let given = '';
+  try { given = decodeURIComponent((request.headers.get('Authorization') ?? '').replace(/^Bearer /, '')); } catch {}
+  const hash = s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return crypto.subtle.timingSafeEqual(await hash(given), await hash(env.ADMIN_PASS)) ? null : json(401, 'Parolă greșită');
+}
 
 async function chat(request, env) {
   if (Number(request.headers.get('Content-Length')) > 16000) return json(413, 'Text prea lung');
@@ -101,10 +166,10 @@ async function tts(request, env) {
 
 export default {
   async fetch(request, env) {
-    const { pathname, host } = new URL(request.url), route = { '/api/tts': tts, '/api/chat': chat }[pathname];
+    const { pathname, host } = new URL(request.url), route = { '/api/request': ask4call, '/api/list': list, '/api/delete': remove, '/api/tts': tts, '/api/chat': chat }[pathname];
     if (request.method !== 'POST' || !route) return json(404, 'Nu există');
     const origin = request.headers.get('Origin');
     if (origin && URL.parse(origin)?.host !== host) return json(403, 'Origine nepermisă');
-    try { return await route(request, env); } catch (e) { console.error(e.name, e.message); return json(502, 'Serviciul nu este disponibil acum'); }
+    try { return (route !== ask4call && await locked(request, env)) || await route(request, env); } catch (e) { console.error(e.name, e.message); return json(502, 'Serviciul nu este disponibil acum'); }
   },
 };

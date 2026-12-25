@@ -4,12 +4,12 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
-  // Cheia se adauga separat: npx wrangler secret put FISH_API_KEY
-  "vars": { "FISH_VOICE_ID": "fbcbfbb20c5b4b298de86ec7f22c52c8", "LIMIT_DAY": "600", "LIMIT_CHAT_DAY": "600" },
+  // Cheia si parola se adauga separat: npx wrangler secret put FISH_API_KEY, apoi ADMIN_PASS
+  "vars": { "FISH_VOICE_ID": "fbcbfbb20c5b4b298de86ec7f22c52c8", "LIMIT_DAY": "600", "LIMIT_CHAT_DAY": "600", "LIMIT_ASK_DAY": "60" },
   // Workers AI: fara cheie separata, 10.000 de neuroni gratuiti pe zi.
   "ai": { "binding": "AI" },
   // O replica a Mosului are cel mult doua bucati de voce; limita este pe minut, pentru fiecare IP.
-  "ratelimits": [{ "name": "PER_VISITOR", "namespace_id": "1001", "simple": { "limit": 24, "period": 60 } }, { "name": "CHAT_PER_VISITOR", "namespace_id": "1002", "simple": { "limit": 12, "period": 60 } }],
-  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "Quota" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }]
+  "ratelimits": [{ "name": "PER_VISITOR", "namespace_id": "1001", "simple": { "limit": 24, "period": 60 } }, { "name": "CHAT_PER_VISITOR", "namespace_id": "1002", "simple": { "limit": 12, "period": 60 } }, { "name": "ASK_PER_VISITOR", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } }, { "name": "ADMIN_PER_VISITOR", "namespace_id": "1004", "simple": { "limit": 90, "period": 60 } }],
+  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "Quota" }, { "name": "INBOX", "class_name": "Inbox" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }, { "tag": "v2", "new_sqlite_classes": ["Inbox"] }]
 }
