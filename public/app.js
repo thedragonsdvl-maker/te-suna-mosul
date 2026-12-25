@@ -53,7 +53,7 @@ function finish(c) {
   if (!c.on) return;
   c.on = false; child.live = false; c.stop.forEach(f => f()); speechSynthesis.cancel(); Motion.mood('off');
   $('wishes').replaceChildren(...(c.wishes.length ? c.wishes : ['Nicio dorință auzită.']).map(w => { const li = document.createElement('li'); li.textContent = w; return li; }));
-  $('copy').hidden = !c.wishes.length; show('done'); $('again').focus();
+  $('tell').hidden = !c.alert; $('copy').hidden = !c.wishes.length; show('done'); $('again').focus();
 }
 const wait = (c, ms) => new Promise(r => { const t = setTimeout(r, ms); c.stop.push(() => { clearTimeout(t); r(); }); });
 
@@ -86,11 +86,12 @@ const lines = k => {
     wish: 'Ce dorință frumoasă! Am notat-o în cartea mea cea mare. Mai este ceva ce ți-ai dori?',
     noWish: 'Nu-i nimic, te mai poți gândi. Îți vine în minte vreo dorință?',
     play: `Am înțeles! Nu pot promite totul, dar spiridușii vor citi lista cu mare grijă. Am auzit că îți place să te joci cu ${k.likes}. Cu cine te joci cel mai mult?`,
+    quiet: `Cred că nu te mai aud bine, ${k.name}. Mă cheamă renii la sanie. Ai grijă de cei dragi. Crăciun fericit! Ho, ho, ho!`,
     bye: `Ce frumos! Acum mă cheamă renii, trebuie să pregătim sania. Ai grijă de cei dragi, ${k.name}. Crăciun fericit! Ho, ho, ho!`,
   };
 };
-// Pe rand, doar replicile probabile; se opreste la prima eroare sau la inchidere.
-async function prepare(l, on) { if (STATIC) return; try { for (const k of ['hello', 'glad', 'wish', 'play', 'bye']) { if (!on()) return; await voice(l[k]); } } catch {} }
+// Salutul e mereu acelasi, deci poate fi cerut inainte sa raspunda copilul.
+async function prepare(l, on) { if (STATIC) return; try { for (const k of ['hello']) { if (!on()) return; await voice(l[k]); } } catch {} }
 async function speak(c, text) {
   if (!c.on) return;
   $('say').hidden = true; $('state').textContent = 'Moșul se gândește…'; $('line').textContent = '';
@@ -170,10 +171,39 @@ async function askMic() {
 }
 const no = t => /^(nu|nimic|atât|gata)(?![a-zăâîșț])/i.test(t);
 const sad = t => /(^|\s)(rău|trist|tristă|supărat|supărată|bolnav|bolnavă)(?=\s|[.,!?]|$)/i.test(t);
+// Raspunsul liber al Mosului; null inseamna ca trecem pe scenariul fix.
+async function think(c, talk) {
+  $('say').hidden = true; $('state').textContent = 'Moșul se gândește…'; Motion.mood('listen');
+  const { name, age, praise, likes } = child, stop = new AbortController(), t = setTimeout(() => stop.abort(), 28000);
+  c.stop.push(() => stop.abort());
+  try {
+    const r = await fetch('api/chat', { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kid: { name, age, praise, likes }, talk }) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; } finally { clearTimeout(t); }
+}
 async function run(c) {
-  const l = child.lines;
+  const l = child.lines, talk = [{ who: 'santa', text: l.hello }];
+  let silent = 0;
   await speak(c, l.hello);
-  await speak(c, sad(await listen(c)) ? l.sad : l.glad);
+  while (c.on) {
+    const text = (await listen(c)).slice(0, 500);
+    if (!c.on) return;
+    silent = text ? 0 : silent + 1;
+    if (silent === 2) { await speak(c, l.quiet); return finish(c); }
+    talk.push({ who: 'kid', text });
+    const d = STATIC ? null : await think(c, talk);
+    if (!c.on) return;
+    if (!d) { if (talk.length === 2) return script(c, text); await speak(c, l.quiet); return finish(c); }
+    if (d.wish && !c.wishes.some(w => w.toLowerCase().includes(d.wish.toLowerCase()))) c.wishes.push(d.wish);
+    c.alert ||= d.alert; talk.push({ who: 'santa', text: d.reply });
+    await speak(c, d.reply);
+    if (d.last) return finish(c);
+  }
+}
+// Rezerva fara AI: aceleasi intrebari, in aceeasi ordine.
+async function script(c, first) {
+  const l = child.lines;
+  await speak(c, sad(first) ? l.sad : l.glad);
   let w = await listen(c), ok = w && !no(w); if (ok) c.wishes.push(w);
   await speak(c, ok ? l.wish : l.noWish);
   w = await listen(c); if (w && !no(w)) c.wishes.push(w);
