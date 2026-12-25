@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { ALERT, MAX_TURNS, MODEL, check, danger, opening, parse, request as ask } from './santa.js';
+import { alertFor, MAX_TURNS, MODEL, check, danger, opening, parse, request as ask } from './santa.js';
 
 const json = (status, error) => Response.json({ error }, { status });
 
@@ -22,7 +22,7 @@ async function chat(request, env) {
   let body;
   try { body = check(await request.json()); } catch { return json(400, 'JSON invalid'); }
   if (!body) return json(400, 'Conversație invalidă');
-  if (danger(body.talk.at(-1).text)) return lines(async send => { send({ say: ALERT }); send({ wish: '', alert: true, last: true }); });
+  if (danger(body.talk.at(-1).text)) return lines(async send => { send({ say: alertFor(body.kid) }); send({ wish: '', alert: true, last: true }); });
   const { success } = await env.CHAT_PER_VISITOR.limit({ key: visitor(request) });
   if (!success || !await env.QUOTA.getByName('chat').take(Number(env.LIMIT_CHAT_DAY) || 600)) return json(429, 'Moșul are prea multe apeluri acum');
   const input = ask(body.kid, body.talk), full = body.talk.length >= MAX_TURNS * 2;
@@ -37,7 +37,7 @@ async function chat(request, env) {
           if (said) send({ say: said });
           return !!said;
         });
-        out = parse(raw);
+        out = parse(raw, body.kid);
       } catch (e) { console.error('AI', e.name, e.message.slice(0, 80)); }
       if (!out) { if (said) send({ wish: '', alert: false, last: full }); continue; }
       const rest = out.reply.startsWith(said) ? out.reply.slice(said.length).trim() : '';

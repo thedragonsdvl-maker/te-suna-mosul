@@ -2,10 +2,12 @@ const $ = id => document.getElementById(id);
 // GitHub Pages nu poate rula server.js, deci acolo vorbeste vocea browserului.
 const STATIC = location.hostname.endsWith('.github.io');
 if (STATIC) $('privacy').textContent = 'Moșul folosește vocea browserului, care poate suna diferit pe fiecare dispozitiv. În Chrome, vocea copilului e transcrisă de Google. Acest demo nu salvează nimic. Folosește-l doar cu acordul părintelui.';
-const nums = ['zero','unu','doi','trei','patru','cinci','șase','șapte','opt','nouă','zece','unsprezece','doisprezece'];
+const nums = ['zero','unu','doi','trei','patru','cinci','șase','șapte','opt','nouă','zece','unsprezece','doisprezece','treisprezece','paisprezece','cincisprezece','șaisprezece','șaptesprezece','optsprezece','nouăsprezece'];
+for (const [i, z] of ['douăzeci', 'treizeci', 'patruzeci'].entries()) for (let u = 0; u < (i < 2 ? 10 : 1); u++) nums.push(u ? `${z} și ${nums[u]}` : z);
+const years = (n, text = n) => text + (n < 20 ? ' ani' : ' de ani');
 const words = s => s.replace(/\d+/g, n => nums[n] ?? n);
 const clean = s => words(s.trim().replace(/[\[\]<>]/g, '').replace(/[.!?]+$/, ''));
-for (let i = 3; i <= 12; i++) $('age').add(new Option(i + ' ani', i));
+for (let i = 3; i <= 40; i++) $('age').add(new Option(years(i), i));
 $('age').value = 6;
 let child, call, ringTimer, laterTimer, blinkTimer, ctx, sending = false;
 
@@ -25,7 +27,7 @@ function beep() {
 }
 $('f').onsubmit = e => {
   e.preventDefault(); if (sending) return; sending = true;
-  child = { name: clean($('name').value), age: nums[$('age').value], praise: clean($('praise').value), likes: clean($('likes').value) };
+  child = { name: clean($('name').value), age: nums[$('age').value], years: years(+$('age').value, nums[$('age').value]), grown: $('age').value >= 18, praise: clean($('praise').value), likes: clean($('likes').value) };
   child.lines = lines(child); voices.clear(); clearTimeout(laterTimer); $('soon').textContent = '';
   ctx ??= new AudioContext(); ctx.resume();
   Motion.send(() => { sending = false; ring(); });
@@ -53,7 +55,9 @@ function finish(c) {
   if (!c.on) return;
   c.on = false; child.live = false; c.stop.forEach(f => f()); speechSynthesis.cancel(); Motion.mood('off');
   $('wishes').replaceChildren(...(c.wishes.length ? c.wishes : ['Nicio dorință auzită.']).map(w => { const li = document.createElement('li'); li.textContent = w; return li; }));
-  $('tell').hidden = !c.alert; $('copy').hidden = !c.wishes.length; show('done'); $('again').focus();
+  $('tell').hidden = !c.alert;
+  $('tell').textContent = (child.grown ? 'Dacă îți este greu sau nu ești în siguranță, vorbește azi cu cineva de încredere.' : 'E nevoie de un adult de încredere: vorbește cu copilul, cu calm și fără să-l cerți, despre cum se simte.') + ' În pericol imediat, sunați la 112.';
+  $('copy').hidden = !c.wishes.length; show('done'); $('again').focus();
 }
 const wait = (c, ms) => new Promise(r => { const t = setTimeout(r, ms); c.stop.push(() => { clearTimeout(t); r(); }); });
 
@@ -103,7 +107,7 @@ async function source(v) {
   return URL.createObjectURL(ms);
 }
 const lines = k => {
-  const news = `Spiridușii mi-au spus că ai ${k.age} ani și că ${k.praise}. Bravo! Sunt foarte mândru de tine. Ce ți-ai dori de Crăciun?`;
+  const news = `Spiridușii mi-au spus că ai ${k.years} și că ${k.praise}. Bravo! Sunt foarte mândru de tine. Ce ți-ai dori de Crăciun?`;
   return {
     hello: `Ho, ho, ho! Bună, ${k.name}! Sunt Moș Crăciun și te sun tocmai de la Polul Nord. Ce mai faci?`,
     glad: `Mă bucur tare mult că vorbim! ${news}`,
