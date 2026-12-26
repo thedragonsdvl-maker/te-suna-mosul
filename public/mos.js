@@ -139,10 +139,22 @@ function finish(c) {
 }
 const wait = (c, ms) => new Promise(r => { const t = setTimeout(r, ms); c.stop.push(() => { clearTimeout(t); r(); }); });
 
+// Telefonul taie sunetele joase si distorsioneaza vocea prea tare: mai incet, mai putin bas, consoane mai clare.
+let phoneIn, volume;
+function phoneVoice() {
+  if (phoneIn) return phoneIn;
+  const f = (type, frequency, gain = 0, Q = .8) => new BiquadFilterNode(ctx, { type, frequency, gain, Q });
+  volume = new GainNode(ctx); setVolume();
+  const chain = [f('highpass', 150, 0, .7), f('lowshelf', 350, -4), f('peaking', 2600, 8), f('highshelf', 4500, 3), volume, ctx.destination];
+  chain.reduce((a, b) => a.connect(b)); return phoneIn = chain[0];
+}
+const setVolume = () => { if (volume) volume.gain.value = 10 ** ((-8 + +$('vol').value) / 20); };
+$('vol').value = localStorage.getItem('vol') ?? 0;
+$('vol').oninput = () => { localStorage.setItem('vol', $('vol').value); setVolume(); };
 // Gura urmareste volumul real al vocii.
 function lipSync(audio) {
   const an = ctx.createAnalyser(), src = ctx.createMediaElementSource(audio); an.fftSize = 512;
-  src.connect(an).connect(ctx.destination);
+  src.connect(an).connect(phoneVoice());
   const d = new Uint8Array(an.fftSize);
   const tick = () => { an.getByteTimeDomainData(d); let s = 0; for (const v of d) s += (v - 128) ** 2; Motion.mouth(Math.sqrt(s / d.length) / 22); };
   gsap.ticker.add(tick);
@@ -150,9 +162,9 @@ function lipSync(audio) {
 }
 // Replicile se cer din timp, ca Mosul sa raspunda fara pauze lungi.
 const voices = new Map();
-function voice(text) {
+function voice(text, fine = false) {
   if (!voices.has(text)) {
-    const p = api('tts', { text })
+    const p = api('tts', { text, fine })
       .then(async r => {
         if (!r.ok) throw Error((await r.json()).error);
         // Gata de la primul sunet; restul se descarca in timp ce Mosul vorbeste.
@@ -204,10 +216,11 @@ const lines = (k, i, all) => {
       : `Vai, mă cheamă renii! Trebuie să pregătim sania. Mi-a plăcut mult să vorbim, ${k.name}. Ai grijă de cei dragi. Crăciun fericit! Ho, ho, ho!`,
   };
 };
+// Salutul trebuie sa fie gata repede; celelalte au timp pentru modul mai bun.
 // Replicile fixe se cer din timp: salutul, asteptarea, trecerea la urmatorul copil si ramas-bunul.
 async function prepare(all, on) {
   const l = all.map(k => k.lines), list = [l[0].hello, l[0].pause, ...l.slice(1).flatMap((x, i) => [l[i].next, x.hello]), l[0].bye];
-  try { for (const x of list) { if (!on()) return; await voice(x); } } catch {}
+  try { for (const x of list) { if (!on()) return; await voice(x, x !== list[0]); } } catch {}
 }
 // before: ce s-a spus deja din aceeasi replica, ca textul sa nu dispara intre bucati.
 async function speak(c, text, before = '') {
@@ -294,7 +307,7 @@ async function think(c, talk, tell) {
   const { name, age, praise, likes } = child, stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
   c.stop.push(() => stop.abort());
   try {
-    const r = await api('chat', { kid: { name, age, praise, likes }, talk, max: turns() }, { signal: stop.signal });
+    const r = await api('chat', { kid: { name, age, praise, likes }, talk, max: turns(), wished: child.wishes.length > 0 }, { signal: stop.signal });
     if (!r.ok) return;
     const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
     for (let buf = ''; ;) {
@@ -337,7 +350,13 @@ async function run(c) {
   await speak(c, team[0].lines.bye);
   finish(c);
 }
-const addWish = w => { if (w && !child.wishes.some(x => x.toLowerCase().includes(w.toLowerCase()))) child.wishes.push(w); };
+// „o bicicletă”, apoi „o bicicletă roșie”: ramane doar varianta mai exacta.
+const addWish = w => {
+  if (!w) return;
+  const has = (a, b) => a.toLowerCase().includes(b.toLowerCase());
+  if (child.wishes.some(x => has(x, w))) return;
+  child.wishes = [...child.wishes.filter(x => !has(w, x)), w];
+};
 async function converse(c) {
   const l = child.lines, talk = [{ who: 'santa', text: l.hello }];
   let silent = 0;

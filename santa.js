@@ -61,7 +61,16 @@ export function check(body) {
   if (!Array.isArray(talk) || talk.length < 2 || talk.length > MAX_TURNS * 2) return null;
   if (!talk.every((m, i) => m && m.who === (i % 2 ? 'kid' : 'santa') && ok(m.text, 500)) || talk.length % 2) return null;
   const max = Number.isInteger(body.max) ? Math.min(Math.max(body.max, 3), MAX_TURNS) : MAX_TURNS;
-  return { kid, talk, max };
+  return { kid, talk, max, wished: body.wished === true };
+}
+
+// Intrebarea despre dorinte nu depinde de AI: a doua replica o pune sigur, iar daca nu vine nimic, inca o data inainte de final.
+const ASK = 'Dar spune-mi, ce ți-ai dori de Crăciun?', AGAIN = 'Înainte să plec: îți vine în minte vreo dorință de Crăciun?';
+export function wishQuestion({ talk, max, wished }, out) {
+  const turn = talk.length / 2;
+  if (wished || out.wish || out.alert || out.bye || !out.calm || turn < 2 || turn >= max) return '';
+  const asked = talk.some(m => m.who === 'santa' && /dor(i|ești|ință)[^.!]*\?/i.test(m.text));
+  return !asked ? ASK : turn === max - 1 ? AGAIN : '';
 }
 
 // Lauda se cere la fiecare replica pana cand Mosul chiar o spune.
@@ -77,8 +86,7 @@ export function request(k, talk, max = MAX_TURNS) {
   // Apelul incepe cu replica Mosului, dar modelul asteapta intai un mesaj de la utilizator.
   messages.splice(1, 0, { role: 'user', content: '(copilul a răspuns la telefon)' });
   const note = turn >= max ? 'Răspunde scurt și cald la ce a spus. Fără nicio întrebare și fără rămas-bun.'
-    : !praised(k, talk) && turn !== 3 ? `După ce răspunzi, dacă topic este "normal", spune-i neapărat că spiridușii ți-au povestit că ${k.praise} și felicită-l.`
-    : turn === 3 && 'Dacă nu ai aflat încă ce își dorește de Crăciun, întreabă acum.';
+    : !praised(k, talk) ? `După ce răspunzi, dacă topic este "normal", spune-i neapărat că spiridușii ți-au povestit că ${k.praise} și felicită-l.` : '';
   if (note) messages[0].content += '\n\nAcum: ' + note;
   return { messages, max_completion_tokens: 220, stream: true, temperature: 0.7, chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_object' } };
 }
@@ -109,5 +117,5 @@ export function parse(raw, k) {
   const reply = tidy(d?.reply);
   if (!reply) throw Error('Raspuns gol');
   const wish = clip(d.wish, 100);
-  return { reply, wish: BAD.test(wish) || (UNSAFE.test(wish) && !TOY.test(wish)) ? '' : wish, alert: false, bye: d.bye === true };
+  return { reply, wish: BAD.test(wish) || (UNSAFE.test(wish) && !TOY.test(wish)) ? '' : wish, alert: false, bye: d.bye === true, calm: d.topic === 'normal' };
 }

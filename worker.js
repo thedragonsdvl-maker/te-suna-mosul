@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { alertFor, MODEL, check, danger, opening, parse, request as ask } from './santa.js';
+import { alertFor, MODEL, wishQuestion, check, danger, opening, parse, request as ask } from './santa.js';
 
 const json = (status, error) => Response.json({ error }, { status });
 
@@ -107,10 +107,11 @@ async function chat(request, env) {
         out = parse(raw, body.kid);
       } catch (e) { console.error('AI', e.name, e.message.slice(0, 80)); }
       if (!out) { if (said) send({ wish: '', alert: false, last: full }); continue; }
-      // La final nu mai pune intrebari: urmeaza ramas-bunul.
-      const end = s => (full || out.bye) && !out.alert ? s.replace(/[^.!?]+\?+\s*/g, '').trim() : s;
+      // La final nu mai pune intrebari: urmeaza ramas-bunul. La fel cand urmeaza intrebarea despre dorinte.
+      const ask4 = wishQuestion(body, out), end = s => (full || out.bye || ask4) && !out.alert ? s.replace(/[^.!?]+\?+\s*/g, '').trim() : s;
       const rest = end(out.reply.startsWith(said) ? out.reply.slice(said.length).trim() : '');
-      if (!said || rest || out.alert) send({ say: out.alert ? out.reply : rest || 'Ce frumos!' });
+      const more = [rest, ask4].filter(Boolean).join(' ');
+      if (!said || more || out.alert) send({ say: out.alert ? out.reply : more || 'Ce frumos!' });
       send({ wish: out.wish, alert: out.alert, last: out.alert || out.bye || full });
       return;
     }
@@ -149,8 +150,8 @@ async function read(env, input, onText) {
 
 async function tts(request, env) {
   if (Number(request.headers.get('Content-Length')) > 5000) return json(413, 'Text prea lung');
-  let text;
-  try { ({ text } = await request.json()); } catch { return json(400, 'JSON invalid'); }
+  let text, fine;
+  try { ({ text, fine } = await request.json()); } catch { return json(400, 'JSON invalid'); }
   if (typeof text !== 'string' || !text.trim() || text.length > 600) return json(400, 'Text invalid');
   if (!env.FISH_API_KEY) return json(503, 'Lipsește cheia FISH_API_KEY');
 
@@ -160,9 +161,10 @@ async function tts(request, env) {
   const r = await fetch('https://api.fish.audio/v1/tts', {
     method: 'POST',
     signal: AbortSignal.timeout(30000),
+    // Replicile cerute din timp (fine) folosesc modul mai stabil, dar mai lent.
     // Atentie: un nume de model gresit este taxat ca s3-pro.
     headers: { Authorization: `Bearer ${env.FISH_API_KEY}`, 'Content-Type': 'application/json', model: 's3-pro-free' },
-    body: JSON.stringify({ text, reference_id: env.FISH_VOICE_ID, format: 'mp3', latency: 'balanced' }),
+    body: JSON.stringify({ text, reference_id: env.FISH_VOICE_ID, format: 'mp3', mp3_bitrate: 192, latency: fine === true ? 'normal' : 'balanced' }),
   });
   if (!r.ok) { console.error('Fish Audio HTTP', r.status); return json(502, `Fish Audio a răspuns cu eroarea ${r.status}`); }
   return new Response(r.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' } });
