@@ -66,12 +66,17 @@
     <svg viewBox="0 0 420 300" aria-hidden="true"><path d="M40 290V130h340v160Z" fill="#b3252f"/><path d="M250 290V130h130v160Z" fill="#8f1b28"/><path d="M40 130Q40 40 130 40h160q90 0 90 90Z" fill="#cf3a42"/><path d="M250 130Q250 40 290 40q90 0 90 90Z" fill="#a9222e"/><path d="M90 150h110v16H90Z" fill="#3b0a18"/><path id="peek" d="M100 158v-60h90v60Z" fill="#fff" stroke="#f0c5b8" stroke-width="3"/><path d="M84 156h122v12H84Z" fill="#8f1b28"/><path d="M60 40q60-34 150-26 90-8 150 26 34 14 18 30-40-16-80 2-44-16-84 0-50-20-90 0-44-16-78-2-14-16 14-30Z" fill="#fff"/><path d="M92 206h104v52H92Z" fill="#fff1e6"/><text x="144" y="228" text-anchor="middle">Polul</text><text x="144" y="248" text-anchor="middle">Nord</text><path d="M0 288q210-26 420 0v12H0Z" fill="#fff"/></svg></div>
   <form id="f">
     <p class="dear">Dragă Moșule,</p>
-    <div class="two"><div><label for="name">Prenumele copilului</label><input id="name" required maxlength="30" autocomplete="off"></div>
-    <div><label for="age">Vârsta</label><select id="age"></select></div></div>
+    <div id="kids"></div>
+    <button id="more" class="btn plus" type="button">Adaugă încă un copil</button>
     <label for="tel">Telefonul pe care să sune Moșul</label><input id="tel" type="tel" required maxlength="20" placeholder="069 123 456" autocomplete="tel">
-    <label for="praise">Ai putea să-i spui că…</label><input id="praise" required maxlength="140" placeholder="ai învățat să mergi pe bicicletă" autocomplete="off">
-    <label for="likes">Îi place să se joace cu…</label><input id="likes" required maxlength="80" placeholder="mașinuțe" autocomplete="off">
-    <label class="agree"><input id="consent" type="checkbox" required><span>Sunt părintele sau tutorele copilului (sau persoana sunată, dacă e adultă) și sunt de acord cu apelul, cu SMS-ul și cu folosirea acestor date pentru ele.</span></label>
+    <template id="kid"><fieldset class="kid">
+      <legend></legend><button class="off" type="button">Scoate</button>
+      <div class="two"><div><label>Prenumele copilului<input name="name" required maxlength="30" autocomplete="off"></label></div>
+      <div><label>Vârsta<select name="age"></select></label></div></div>
+      <label>Ai putea să-i spui că…<input name="praise" required maxlength="140" placeholder="ai învățat să mergi pe bicicletă" autocomplete="off"></label>
+      <label>Îi place să se joace cu…<input name="likes" required maxlength="80" placeholder="mașinuțe" autocomplete="off"></label>
+    </fieldset></template>
+    <label class="agree"><input id="consent" type="checkbox" required><span>Sunt părintele sau tutorele copiilor de mai sus (sau persoana sunată, dacă e adultă) și sunt de acord cu apelul, cu SMS-ul și cu folosirea acestor date pentru ele.</span></label>
     <button class="btn red big">Cere apelul</button>
     <p id="soon" role="status"></p>
     <p class="small" id="privacy">Moșul este un AI. Cererea este văzută de persoana care pornește apelul și se șterge după apel sau cel târziu după două zile. Prenumele, scrisoarea și răspunsurile copilului sunt prelucrate de Cloudflare AI, Fish Audio și Google. Numărul de telefon nu ajunge la AI. Apelul nu este înregistrat de noi.</p>
@@ -80,6 +85,7 @@
 
 <section class="faq" id="intrebari"><h2>Întrebări de la părinți</h2><div>
   <details open><summary>Vorbește un om sau un program?</summary><p>Un program cu inteligență artificială. Ascultă ce spune copilul și răspunde liber, după reguli de siguranță. Poate greși, așa că stai lângă copil în timpul apelului.</p></details>
+  <details><summary>Poate vorbi cu mai mulți copii?</summary><p>Da, cu până la trei, în același apel. Moșul vorbește cu fiecare pe rând și îi roagă să dea telefonul mai departe.</p></details>
   <details><summary>Când sună Moșul?</summary><p>Un om pornește fiecare apel, deci poate dura puțin. Ține telefonul aproape și cu sunetul pornit.</p></details>
   <details><summary>Ce îmi trebuie?</summary><p>Doar un telefon mobil cu număr din Moldova sau România. Nu instalezi nimic.</p></details>
   <details><summary>Promite Moșul cadouri?</summary><p>Are regula să nu promită nimic: notează dorințele și le trimite spiridușilor. Fiind un AI, poate greși uneori.</p></details>

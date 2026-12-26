@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { alertFor, MAX_TURNS, MODEL, check, danger, opening, parse, request as ask } from './santa.js';
+import { alertFor, MODEL, check, danger, opening, parse, request as ask } from './santa.js';
 
 const json = (status, error) => Response.json({ error }, { status });
 
@@ -51,9 +51,11 @@ async function ask4call(request, env) {
   let b;
   try { b = await request.json(); } catch { return json(400, 'JSON invalid'); }
   const text = (s, n) => typeof s === 'string' && s.trim() && s.length <= n ? s.trim() : null;
-  const r = { name: text(b?.name, 30), age: b?.age, praise: text(b?.praise, 140), likes: text(b?.likes, 80), phone: mobile(b?.phone) };
+  // Unu pana la trei copii, la acelasi telefon.
+  const kids = (Array.isArray(b?.kids) ? b.kids : [b]).map(k => ({ name: text(k?.name, 30), age: k?.age, praise: text(k?.praise, 140), likes: text(k?.likes, 80) }));
+  const r = { kids, phone: mobile(b?.phone) };
   if (!r.phone) return json(400, 'Scrie un număr de mobil din Moldova sau România, de exemplu 069 123 456');
-  if (!r.name || !r.praise || !r.likes || !Number.isInteger(r.age) || r.age < 3 || r.age > 40) return json(400, 'Completează toate câmpurile');
+  if (!kids.length || kids.length > 3 || !kids.every(k => k.name && k.praise && k.likes && Number.isInteger(k.age) && k.age >= 3 && k.age <= 40)) return json(400, 'Completează toate câmpurile');
   if (b.consent !== true) return json(400, 'E nevoie de acordul părintelui');
   if (!env.ADMIN_PASS) return json(503, 'Cererile nu sunt deschise încă');
   const { success } = await env.ASK_PER_VISITOR.limit({ key: visitor(request) });
@@ -90,7 +92,7 @@ async function chat(request, env) {
   if (danger(body.talk.at(-1).text)) return lines(async send => { send({ say: alertFor(body.kid) }); send({ wish: '', alert: true, last: true }); });
   const { success } = await env.CHAT_PER_VISITOR.limit({ key: visitor(request) });
   if (!success || !await env.QUOTA.getByName('chat').take(Number(env.LIMIT_CHAT_DAY) || 600)) return json(429, 'Moșul are prea multe apeluri acum');
-  const input = ask(body.kid, body.talk), full = body.talk.length >= MAX_TURNS * 2;
+  const input = ask(body.kid, body.talk, body.max), full = body.talk.length >= body.max * 2;
   return lines(async send => {
     // Se reincearca doar daca Mosul nu a inceput inca sa vorbeasca.
     for (let i = 0, said = ''; i < 2 && !said; i++) {
@@ -105,8 +107,10 @@ async function chat(request, env) {
         out = parse(raw, body.kid);
       } catch (e) { console.error('AI', e.name, e.message.slice(0, 80)); }
       if (!out) { if (said) send({ wish: '', alert: false, last: full }); continue; }
-      const rest = out.reply.startsWith(said) ? out.reply.slice(said.length).trim() : '';
-      if (!said || rest || out.alert) send({ say: out.alert ? out.reply : rest });
+      // La final nu mai pune intrebari: urmeaza ramas-bunul.
+      const end = s => (full || out.bye) && !out.alert ? s.replace(/[^.!?]+\?+\s*/g, '').trim() : s;
+      const rest = end(out.reply.startsWith(said) ? out.reply.slice(said.length).trim() : '');
+      if (!said || rest || out.alert) send({ say: out.alert ? out.reply : rest || 'Ce frumos!' });
       send({ wish: out.wish, alert: out.alert, last: out.alert || out.bye || full });
       return;
     }

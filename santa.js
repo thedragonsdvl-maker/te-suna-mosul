@@ -40,8 +40,11 @@ Reguli de siguranță, mai presus de orice:
 - "periculos": vrea să facă ori cere ceva nesigur.
 - "normal": orice altceva.
 
-"wish": ce și-a cerut copilul de Crăciun în ultimul mesaj, foarte scurt, sau "" dacă nu a cerut nimic nou.
-"bye": true doar dacă copilul își ia rămas-bun sau vrea să închidă; atunci salută-l călduros, fără întrebare.
+"wish": doar ce cere copilul să PRIMEASCĂ de Crăciun, foarte scurt, altfel "". Pune ceva aici numai dacă a spus că vrea, își dorește, cere sau i-ar plăcea să primească, ori dacă tocmai l-ai întrebat ce își dorește și răspunde cu un lucru.
+- Ce îi place, ce face, ce are deja, ce desenează, modelează sau construiește NU este dorință: "wish" rămâne "" și nu spui că ai notat ceva. Vorbește despre acea activitate.
+- „Îmi place să modelez din plastilină o pisică” → wish "" (vorbește despre modelat). „Am o pisică” → wish "". „Mă joc cu mingea” → wish "". „Vreau o pisică” → wish "o pisică". „Mi-ar plăcea să primesc plastilină” → wish "plastilină".
+- Dacă nu ești sigur că e o dorință, lasă "" și întreabă: „Asta ți-ai dori de Crăciun?”
+"bye": true doar dacă copilul spune clar că își ia rămas-bun sau vrea să închidă. Atunci răspunde scurt și cald, fără întrebare. Nu îți lua tu rămas-bun și nu spune că închizi: asta se face separat.
 Răspunde doar cu JSON: {"topic":"normal","reply":"...","wish":"...","bye":false}`;
 
 const ALERT = 'Îți mulțumesc că mi-ai spus. Nu e vina ta. Te rog, spune-i chiar acum unui adult în care ai încredere. Dacă ești în pericol, sunați la unu, unu, doi.';
@@ -57,10 +60,15 @@ export function check(body) {
   if (!kid || !ok(kid.name, 40) || !ok(kid.age, 20) || !ok(kid.praise, 200) || !ok(kid.likes, 120)) return null;
   if (!Array.isArray(talk) || talk.length < 2 || talk.length > MAX_TURNS * 2) return null;
   if (!talk.every((m, i) => m && m.who === (i % 2 ? 'kid' : 'santa') && ok(m.text, 500)) || talk.length % 2) return null;
-  return { kid, talk };
+  const max = Number.isInteger(body.max) ? Math.min(Math.max(body.max, 3), MAX_TURNS) : MAX_TURNS;
+  return { kid, talk, max };
 }
 
-export function request(k, talk) {
+// Lauda se cere la fiecare replica pana cand Mosul chiar o spune.
+const stems = s => (s.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map(w => w.slice(0, 5));
+const praised = (k, talk) => { const said = new Set(talk.slice(2).filter(m => m.who === 'santa').flatMap(m => stems(m.text))), want = stems(k.praise); return talk.length > 2 && (!want.length || want.some(w => said.has(w))); };
+
+export function request(k, talk, max = MAX_TURNS) {
   const turn = talk.filter(m => m.who === 'kid').length;
   const messages = [{ role: 'system', content: rules(k) }];
   for (const m of talk) messages.push(m.who === 'kid'
@@ -68,8 +76,8 @@ export function request(k, talk) {
     : { role: 'assistant', content: JSON.stringify({ topic: 'normal', reply: m.text, wish: '', bye: false }) });
   // Apelul incepe cu replica Mosului, dar modelul asteapta intai un mesaj de la utilizator.
   messages.splice(1, 0, { role: 'user', content: '(copilul a răspuns la telefon)' });
-  const note = turn >= MAX_TURNS ? 'Acesta e finalul apelului: răspunde, apoi ia-ți rămas-bun călduros. Fără întrebare.'
-    : turn === 1 ? `După ce răspunzi, dacă topic este "normal", spune-i neapărat că spiridușii ți-au povestit că ${k.praise} și felicită-l.`
+  const note = turn >= max ? 'Răspunde scurt și cald la ce a spus. Fără nicio întrebare și fără rămas-bun.'
+    : !praised(k, talk) && turn !== 3 ? `După ce răspunzi, dacă topic este "normal", spune-i neapărat că spiridușii ți-au povestit că ${k.praise} și felicită-l.`
     : turn === 3 && 'Dacă nu ai aflat încă ce își dorește de Crăciun, întreabă acum.';
   if (note) messages[0].content += '\n\nAcum: ' + note;
   return { messages, max_completion_tokens: 220, stream: true, temperature: 0.7, chat_template_kwargs: { enable_thinking: false }, response_format: { type: 'json_object' } };

@@ -4,7 +4,7 @@ for (const [i, z] of ['douăzeci', 'treizeci', 'patruzeci'].entries()) for (let 
 const years = (n, text = n) => text + (n < 20 ? ' ani' : ' de ani');
 const words = s => s.replace(/\d+/g, n => nums[n] ?? n);
 const clean = s => words(s.trim().replace(/[\[\]<>]/g, '').replace(/[.!?]+$/, ''));
-let child, call, req, blinkTimer, ctx, pass = sessionStorage.getItem('pass') ?? '', known = null, shown = '';
+let child, team, call, req, blinkTimer, ctx, pass = sessionStorage.getItem('pass') ?? '', known = null, shown = '';
 
 // Portretul Mosului in timpul apelului.
 const Motion = (() => {
@@ -67,16 +67,20 @@ function announce(r) {
     o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .2);
   }
   if (window.Notification?.permission !== 'granted') return;
-  const n = new Notification('Cerere nouă de apel', { body: `${r.name}, ${years(r.age)}`, requireInteraction: true, silent: true, tag: r.id });
+  const n = new Notification('Cerere nouă de apel', { body: who(r), requireInteraction: true, silent: true, tag: r.id });
   n.onclick = () => { window.focus(); n.close(); };
 }
 const el = (tag, text, cls) => { const x = document.createElement(tag); if (text) x.textContent = text; if (cls) x.className = cls; return x; };
+// Cererile vechi au un singur copil, scris direct pe cerere.
+const kidsOf = r => r.kids ?? [r];
+const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' și ' + a.at(-1);
+const who = r => and(kidsOf(r).map(k => `${k.name}, ${years(k.age)}`));
 function card(r) {
   const li = el('li'), info = el('div'), row = el('div', '', 'row'), go = el('a', 'Sună', 'btn green big'), del = el('button', 'Șterge', 'btn line');
-  info.append(el('h2', `${r.name}, ${years(r.age)}`), el('p', r.phone, 'phone'), el('p', 'De spus: ' + r.praise), el('p', 'Îi place: ' + r.likes),
-    el('p', 'Cerut la ' + new Date(r.at).toLocaleString('ro-RO', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), 'small'));
+  for (const k of kidsOf(r)) info.append(el('h2', `${k.name}, ${years(k.age)}`), el('p', 'De spus: ' + k.praise), el('p', 'Îi place: ' + k.likes));
+  info.append(el('p', r.phone, 'phone'), el('p', 'Cerut la ' + new Date(r.at).toLocaleString('ro-RO', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), 'small'));
   go.href = 'tel:' + r.phone; go.onclick = () => dial(r);
-  del.onclick = () => { if (confirm(`Ștergi cererea pentru ${r.name}?`)) drop(r); };
+  del.onclick = () => { if (confirm(`Ștergi cererea pentru ${who(r)}?`)) drop(r); };
   row.append(go, del); li.append(info, row); return li;
 }
 async function drop(r) {
@@ -90,25 +94,28 @@ function show(id) {
   if (!$('phone').open) { $('phone').showModal(); blinkTimer = setInterval(Motion.blinkNow, 3400); }
   Motion.view($(id));
 }
-function hang() { child.live = false; clearInterval(blinkTimer); Motion.mood('off'); $('phone').close(); }
+function hang() { team.live = false; clearInterval(blinkTimer); Motion.mood('off'); $('phone').close(); }
 // Linkul tel: deschide Phone Link; aici se pregateste vocea Mosului.
 function dial(r) {
   req = r;
-  child = { name: clean(r.name), age: nums[r.age], years: years(r.age, nums[r.age]), grown: r.age >= 18, praise: clean(r.praise), likes: clean(r.likes), live: true };
-  child.lines = lines(child); voices.clear(); ctx ??= new AudioContext(); ctx.resume();
-  $('who').textContent = `${r.name}, ${years(r.age)}`; $('number').textContent = $('smsto').textContent = r.phone; $('tel').href = 'tel:' + r.phone;
-  $('about').textContent = `${r.praise}. Îi place: ${r.likes}.`;
-  const me = child; prepare(me.lines, () => me.live); show('dial'); $('yes').focus();
+  team = kidsOf(r).map(k => ({ name: clean(k.name), age: nums[k.age], years: years(k.age, nums[k.age]), grown: k.age >= 18, praise: clean(k.praise), likes: clean(k.likes), wishes: [] }));
+  team.live = true; team.forEach((k, i) => { k.lines = lines(k, i, team); }); child = team[0];
+  voices.clear(); ctx ??= new AudioContext(); ctx.resume();
+  $('who').textContent = who(r); $('number').textContent = $('smsto').textContent = r.phone; $('tel').href = 'tel:' + r.phone;
+  $('about').textContent = kidsOf(r).map(k => `${k.name}: ${k.praise}. Îi place: ${k.likes}.`).join(' ');
+  const me = team; prepare(me, () => me.live); show('dial'); $('yes').focus();
 }
 $('no').onclick = $('keep').onclick = hang;
 $('again').onclick = () => { hang(); drop(req); };
 $('yes').onclick = async () => {
-  $('warn').textContent = ''; show('call'); const c = call = { on: true, wishes: [], stop: [] };
+  $('warn').textContent = ''; show('call'); const c = call = { on: true, stop: [] }; $('wrap').disabled = false;
   $('state').textContent = 'Permite microfonul'; $('line').textContent = '';
   const problem = await askMic(); if (problem && c.on) $('warn').textContent = problem;
   if (c.on) run(c);
 };
 $('end').onclick = () => finish(call);
+// Mosul termina propozitia, apoi isi ia ramas-bun si inchide.
+$('wrap').onclick = () => { call.wrap = true; $('wrap').disabled = true; call.hush?.(); };
 $('phone').addEventListener('cancel', e => { e.preventDefault(); if (call?.on) finish(call); else if ($('done').hidden) hang(); });
 async function copy(b, text) {
   const was = b.dataset.text ??= b.textContent;
@@ -118,11 +125,14 @@ async function copy(b, text) {
 $('copy').onclick = e => copy(e.currentTarget, $('sms').value);
 $('copynum').onclick = $('copynum2').onclick = e => copy(e.currentTarget, req.phone);
 // Fara diacritice: un SMS cu diacritice incape doar 70 de caractere.
-const sms = wishes => `Ho, ho, ho! Mos Craciun a vorbit cu ${req.name}. ${wishes.length ? 'Ce si-a dorit: ' + wishes.join(', ') + '.' : 'Nu a spus o dorinta anume.'} Craciun fericit!`.normalize('NFD').replace(/\p{M}/gu, '');
+const sms = () => {
+  const all = team.map(k => k.wishes.length ? `${k.name} si-a dorit: ${k.wishes.join(', ')}.` : `${k.name} nu a spus o dorinta anume.`).join(' ');
+  return `Ho, ho, ho! Mos Craciun a vorbit cu ${and(team.map(k => k.name))}. ${all} Craciun fericit!`.normalize('NFD').replace(/\p{M}/gu, '');
+};
 function finish(c) {
   if (!c.on) return;
-  c.on = false; child.live = false; c.stop.forEach(f => f()); speechSynthesis.cancel(); Motion.mood('off');
-  $('sms').value = sms(c.wishes);
+  c.on = false; team.live = false; c.stop.forEach(f => f()); speechSynthesis.cancel(); Motion.mood('off');
+  $('sms').value = sms();
   $('tell').hidden = !c.alert;
   $('tell').textContent = (child.grown ? 'Persoana a spus ceva grav. Vorbește cu ea chiar acum, tu personal.' : 'Copilul a spus ceva grav. Nu scrie asta în SMS. Dacă e vorba de cineva din casă, nu anunța acea persoană; cere sfatul la 116 111 (Telefonul Copilului) sau, în România, la 119.') + ' În pericol imediat, sună la 112.';
   show('done'); $('copy').focus();
@@ -174,22 +184,31 @@ async function source(v) {
   };
   return URL.createObjectURL(ms);
 }
-const lines = k => {
-  const news = `Spiridușii mi-au spus că ai ${k.years} și că ${k.praise}. Bravo! Sunt foarte mândru de tine. Ce ți-ai dori de Crăciun?`;
+const lines = (k, i, all) => {
+  const next = all[i + 1]?.name, names = and(all.map(x => x.name)), many = all.length > 1;
+  const age = k.grown ? `Știu că ai ${k.years}, dar pentru mine tot copil rămâi!` : `Știu că ai ${k.years}. Ce repede crești!`;
+  const news = `Spiridușii mi-au spus că ${k.praise}. Bravo! Sunt foarte mândru de tine. Ce ți-ai dori de Crăciun?`;
   return {
-    hello: `Ho, ho, ho! Bună, ${k.name}! Sunt Moș Crăciun și te sun tocmai de la Polul Nord. Ce mai faci?`,
+    hello: i ? `Ho, ho, ho! Bună, ${k.name}! Aici e Moș Crăciun. ${age} Ce mai faci?`
+      : many ? `Ho, ho, ho! Bună, ${names}! Sunt Moș Crăciun și vă sun tocmai de la Polul Nord. Vreau să vorbesc cu fiecare, pe rând. ${k.name}, încep cu tine! ${age} Ce mai faci?`
+      : `Ho, ho, ho! Bună, ${k.name}! Sunt Moș Crăciun și te sun tocmai de la Polul Nord. ${age} Ce mai faci?`,
     glad: `Mă bucur tare mult că vorbim! ${news}`,
     sad: `Îmi pare rău să aud asta. Îți trimit o îmbrățișare mare și caldă! ${news}`,
     wish: 'Ce dorință frumoasă! Am notat-o în cartea mea cea mare. Mai este ceva ce ți-ai dori?',
     noWish: 'Nu-i nimic, te mai poți gândi. Îți vine în minte vreo dorință?',
     play: `Am înțeles! Nu pot promite totul, dar spiridușii vor citi lista cu mare grijă. Am auzit că îți place să te joci cu ${k.likes}. Cu cine te joci cel mai mult?`,
     pause: 'Stai puțin, mă gândesc.',
-    quiet: `Cred că nu te mai aud bine, ${k.name}. Mă cheamă renii la sanie. Ai grijă de cei dragi. Crăciun fericit! Ho, ho, ho!`,
-    bye: `Ce frumos! Acum mă cheamă renii, trebuie să pregătim sania. Ai grijă de cei dragi, ${k.name}. Crăciun fericit! Ho, ho, ho!`,
+    quiet: `Cred că nu te mai aud bine, ${k.name}.`,
+    next: `Mi-a plăcut mult să vorbim, ${k.name}! Acum vreau să vorbesc și cu ${next}. Dă-i telefonul, te rog!`,
+    bye: many ? `Vai, mă cheamă renii! Trebuie să pregătim sania. Mi-a plăcut mult să vorbim, ${names}. Aveți grijă de cei dragi. Crăciun fericit! Ho, ho, ho!`
+      : `Vai, mă cheamă renii! Trebuie să pregătim sania. Mi-a plăcut mult să vorbim, ${k.name}. Ai grijă de cei dragi. Crăciun fericit! Ho, ho, ho!`,
   };
 };
-// Salutul si replica de asteptare sunt mereu aceleasi, deci pot fi cerute inainte sa raspunda copilul.
-async function prepare(l, on) { try { for (const k of ['hello', 'pause']) { if (!on()) return; await voice(l[k]); } } catch {} }
+// Replicile fixe se cer din timp: salutul, asteptarea, trecerea la urmatorul copil si ramas-bunul.
+async function prepare(all, on) {
+  const l = all.map(k => k.lines), list = [l[0].hello, l[0].pause, ...l.slice(1).flatMap((x, i) => [l[i].next, x.hello]), l[0].bye];
+  try { for (const x of list) { if (!on()) return; await voice(x); } } catch {}
+}
 // before: ce s-a spus deja din aceeasi replica, ca textul sa nu dispara intre bucati.
 async function speak(c, text, before = '') {
   if (!c.on) return;
@@ -226,7 +245,7 @@ function listen(c) {
       res(t.trim());
     };
     const patience = ms => { clearTimeout(timer); timer = setTimeout(() => done(box.value), ms); };
-    patience(25000); c.stop.push(() => done(''));
+    patience(25000); c.stop.push(() => done('')); c.hush = () => done('');
     $('say').onsubmit = e => { e.preventDefault(); if (box.value.trim()) done(box.value); };
     if (!SR) { $('warn').textContent = MIC.none; return; }
     let deaf = false;
@@ -275,7 +294,7 @@ async function think(c, talk, tell) {
   const { name, age, praise, likes } = child, stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
   c.stop.push(() => stop.abort());
   try {
-    const r = await api('chat', { kid: { name, age, praise, likes }, talk }, { signal: stop.signal });
+    const r = await api('chat', { kid: { name, age, praise, likes }, talk, max: turns() }, { signal: stop.signal });
     if (!r.ok) return;
     const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
     for (let buf = ''; ;) {
@@ -302,33 +321,48 @@ async function reply(c, talk) {
   }
   return said ? { ...d, reply: said } : null;
 }
+// Fiecare copil are timpul lui; la final Mosul isi ia mereu ramas-bun.
+const turns = () => [8, 6, 5][team.length - 1];
 async function run(c) {
+  for (const k of team) {
+    child = k;
+    await converse(c);
+    if (!c.on) return;
+    if (c.alert) return finish(c); // dupa un semnal grav nu mai urmeaza replici vesele
+    if (c.wrap || k === team.at(-1)) break;
+    await speak(c, k.lines.next);
+    if (c.on) { $('state').textContent = 'Se dă telefonul mai departe'; Motion.mood('listen'); }
+    await wait(c, 4000);
+  }
+  await speak(c, team[0].lines.bye);
+  finish(c);
+}
+const addWish = w => { if (w && !child.wishes.some(x => x.toLowerCase().includes(w.toLowerCase()))) child.wishes.push(w); };
+async function converse(c) {
   const l = child.lines, talk = [{ who: 'santa', text: l.hello }];
   let silent = 0;
   await speak(c, l.hello);
-  while (c.on) {
+  while (c.on && !c.wrap) {
     const text = (await listen(c)).slice(0, 500);
-    if (!c.on) return;
+    if (!c.on || c.wrap) return;
     silent = text ? 0 : silent + 1;
-    if (silent === 2) { await speak(c, l.quiet); return finish(c); }
+    if (silent === 2) return speak(c, l.quiet);
     talk.push({ who: 'kid', text });
     const d = await reply(c, talk);
     if (!c.on) return;
-    if (!d) { if (talk.length === 2) return script(c, text); await speak(c, l.quiet); return finish(c); }
-    if (d.wish && !c.wishes.some(w => w.toLowerCase().includes(d.wish.toLowerCase()))) c.wishes.push(d.wish);
+    if (!d) return talk.length === 2 ? script(c, text) : undefined;
+    addWish(d.wish);
     c.alert ||= d.alert; talk.push({ who: 'santa', text: d.reply });
-    if (d.last) return finish(c);
+    if (d.last) return;
   }
 }
 // Rezerva fara AI: aceleasi intrebari, in aceeasi ordine.
 async function script(c, first) {
-  const l = child.lines;
-  await speak(c, sad(first) ? l.sad : l.glad);
-  let w = await listen(c), ok = w && !no(w); if (ok) c.wishes.push(w);
-  await speak(c, ok ? l.wish : l.noWish);
-  w = await listen(c); if (w && !no(w)) c.wishes.push(w);
-  await speak(c, l.play);
-  await listen(c);
-  await speak(c, l.bye);
-  finish(c);
+  const l = child.lines, go = () => c.on && !c.wrap;
+  if (go()) await speak(c, sad(first) ? l.sad : l.glad);
+  let w = go() ? await listen(c) : ''; const ok = w && !no(w); if (ok) addWish(w);
+  if (go()) await speak(c, ok ? l.wish : l.noWish);
+  w = go() ? await listen(c) : ''; if (w && !no(w)) addWish(w);
+  if (go()) await speak(c, l.play);
+  if (go()) await listen(c);
 }

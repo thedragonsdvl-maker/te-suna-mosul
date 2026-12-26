@@ -56,6 +56,12 @@ dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;
 #warn{color:#ffe0a3;font-size:15px;margin-bottom:14px}
 #sms{display:block;width:100%;margin-top:20px;padding:14px 16px;border:0;border-radius:6px;background:#fff;color:var(--ink);font:18px/1.5 Figtree,sans-serif;resize:vertical}
 
+/* Copiii din formular */
+.kid{margin:0;padding:0;border:0;position:relative}.kid+.kid{margin-top:30px;padding-top:22px;border-top:2px dashed #e8b3a8}.kid legend{float:left;font:400 23px Yeseva,serif;color:var(--red);padding:0}.kid legend+*+*{clear:both}.kid.one legend,.kid.one .off{display:none}
+.kid label input,.kid label select{display:block;margin-top:4px}.off{float:right;min-height:44px;padding:6px 10px;border:0;background:none;color:var(--ink);font:600 16px Figtree,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+#f .plus{margin-top:22px;background:#fff1e6;color:var(--red)}#f .plus:hover{background:#ffe0d2}#call #end{margin-top:18px}
+#cards .phone{margin-top:8px}#cards h2:not(:first-child){margin-top:14px}
+
 /* Acordul din formular si pagina Mosului */
 .agree{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:16px;margin-top:24px}.agree input{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--red)}
 #soon.bad:not(:empty){color:var(--red)}

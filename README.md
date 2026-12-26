@@ -6,10 +6,10 @@ Versiunea publică: https://te-suna-mosul.thedragonsdvl.workers.dev
 
 ## Cum merge
 
-1. Părintele completează cererea pe site: prenume, vârstă, telefon mobil (Moldova sau România) și acord.
+1. Părintele completează cererea pe site: unu până la trei copii, telefon mobil (Moldova sau România) și acord. Moșul vorbește cu fiecare pe rând.
 2. Pe `/mos`, pagina ta cu parolă, apare cererea și o notificare. Pagina trebuie să fie deschisă.
 3. „Sună” deschide apelul în Phone Link. Când răspunde, „A răspuns” pornește vocea Moșului.
-4. La final copiezi SMS-ul cu dorințele. „Gata” șterge cererea; cele nefolosite se șterg după 48 de ore.
+4. Moșul își ia rămas-bun singur sau când apeși „Rămas-bun acum”. La final copiezi SMS-ul cu dorințele. „Gata” șterge cererea; cele nefolosite se șterg după 48 de ore.
 
 Sunetul (Voicemeeter Banana): apelul folosește dispozitivele implicite din Windows, „Voicemeeter AUX Input” și „Voicemeeter Out B1”. Chrome folosește „Voicemeeter Input” și „Voicemeeter Out B2”. În Voicemeeter, Input merge la B1, iar AUX la B2.
 
